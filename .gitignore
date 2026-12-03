@@ -2,9 +2,12 @@
 # InsForge & AI agent skills
 .insforge
 .agent
-.agents
+# Skills and agents ADuo's workflow needs are versioned; the rest stays local
+.agents/*
+!.agents/skills/
 .augment
-.claude
+.claude/*
+!.claude/agents/
 .cline
 .github/copilot*
 .kilocode
