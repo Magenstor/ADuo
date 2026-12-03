@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as PrivadoRouteImport } from './routes/_privado'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as PrivadoIndexRouteImport } from './routes/_privado/index'
+import { Route as PrivadoNombreRouteImport } from './routes/_privado/nombre'
 import { Route as PrivadoListasListaIdRouteImport } from './routes/_privado/listas.$listaId'
 
 const PrivadoRoute = PrivadoRouteImport.update({
@@ -28,6 +29,11 @@ const PrivadoIndexRoute = PrivadoIndexRouteImport.update({
   path: '/',
   getParentRoute: () => PrivadoRoute,
 } as any)
+const PrivadoNombreRoute = PrivadoNombreRouteImport.update({
+  id: '/nombre',
+  path: '/nombre',
+  getParentRoute: () => PrivadoRoute,
+} as any)
 const PrivadoListasListaIdRoute = PrivadoListasListaIdRouteImport.update({
   id: '/listas/$listaId',
   path: '/listas/$listaId',
@@ -37,10 +43,12 @@ const PrivadoListasListaIdRoute = PrivadoListasListaIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof PrivadoIndexRoute
   '/entrar': typeof EntrarRoute
+  '/nombre': typeof PrivadoNombreRoute
   '/listas/$listaId': typeof PrivadoListasListaIdRoute
 }
 export interface FileRoutesByTo {
   '/entrar': typeof EntrarRoute
+  '/nombre': typeof PrivadoNombreRoute
   '/': typeof PrivadoIndexRoute
   '/listas/$listaId': typeof PrivadoListasListaIdRoute
 }
@@ -48,18 +56,20 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_privado': typeof PrivadoRouteWithChildren
   '/entrar': typeof EntrarRoute
+  '/_privado/nombre': typeof PrivadoNombreRoute
   '/_privado/': typeof PrivadoIndexRoute
   '/_privado/listas/$listaId': typeof PrivadoListasListaIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/entrar' | '/listas/$listaId'
+  fullPaths: '/' | '/entrar' | '/nombre' | '/listas/$listaId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/entrar' | '/' | '/listas/$listaId'
+  to: '/entrar' | '/nombre' | '/' | '/listas/$listaId'
   id:
     | '__root__'
     | '/_privado'
     | '/entrar'
+    | '/_privado/nombre'
     | '/_privado/'
     | '/_privado/listas/$listaId'
   fileRoutesById: FileRoutesById
@@ -92,6 +102,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivadoIndexRouteImport
       parentRoute: typeof PrivadoRoute
     }
+    '/_privado/nombre': {
+      id: '/_privado/nombre'
+      path: '/nombre'
+      fullPath: '/nombre'
+      preLoaderRoute: typeof PrivadoNombreRouteImport
+      parentRoute: typeof PrivadoRoute
+    }
     '/_privado/listas/$listaId': {
       id: '/_privado/listas/$listaId'
       path: '/listas/$listaId'
@@ -103,11 +120,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface PrivadoRouteChildren {
+  PrivadoNombreRoute: typeof PrivadoNombreRoute
   PrivadoIndexRoute: typeof PrivadoIndexRoute
   PrivadoListasListaIdRoute: typeof PrivadoListasListaIdRoute
 }
 
 const PrivadoRouteChildren: PrivadoRouteChildren = {
+  PrivadoNombreRoute: PrivadoNombreRoute,
   PrivadoIndexRoute: PrivadoIndexRoute,
   PrivadoListasListaIdRoute: PrivadoListasListaIdRoute,
 }

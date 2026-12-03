@@ -1,4 +1,4 @@
-import { resolverHogar } from './hogar-repository'
+import { actualizarNombreVisible, resolverHogar } from './hogar-repository'
 
 const { from } = vi.hoisted(() => ({ from: vi.fn() }))
 vi.mock('@/shared/api/insforge', () => ({ insforge: { database: { from } } }))
@@ -160,5 +160,64 @@ describe('resolverHogar', () => {
     })
     expect(primeraPagina.range).toHaveBeenCalledWith(0, 99)
     expect(segundaPagina.range).toHaveBeenCalledWith(100, 199)
+  })
+})
+
+// Fakes the `update().eq().select()` chain one rename sends, keeping each
+// step a spy so a test can assert the exact row and payload it targeted.
+function edicion(resultado: unknown) {
+  const select = vi.fn(() => Promise.resolve(resultado))
+  const eq = vi.fn(() => ({ select }))
+  const update = vi.fn(() => ({ eq }))
+  return { update, eq, select }
+}
+
+// Task 056: each member edits their own `display_name`.
+describe('actualizarNombreVisible', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('writes only display_name on that member row and returns the saved member', async () => {
+    const cadena = edicion({
+      data: [
+        {
+          id: 'm-1',
+          household_id: 'hogar-1',
+          user_id: 'u-1',
+          display_name: 'Anita',
+        },
+      ],
+      error: null,
+    })
+    from.mockReturnValueOnce(cadena)
+
+    await expect(actualizarNombreVisible('m-1', 'Anita')).resolves.toEqual({
+      id: 'm-1',
+      householdId: 'hogar-1',
+      userId: 'u-1',
+      nombre: 'Anita',
+    })
+    expect(from).toHaveBeenCalledWith('household_members')
+    expect(cadena.update).toHaveBeenCalledWith({ display_name: 'Anita' })
+    expect(cadena.eq).toHaveBeenCalledWith('id', 'm-1')
+  })
+
+  it('fails when the backend rejects the write', async () => {
+    from.mockReturnValueOnce(
+      edicion({ data: null, error: { message: 'violates check constraint' } }),
+    )
+
+    await expect(actualizarNombreVisible('m-1', 'Anita')).rejects.toMatchObject(
+      { tipo: 'consulta' },
+    )
+  })
+
+  // Row security turns an update of someone else's row into zero rows, not
+  // an error, so an empty answer must not count as saved.
+  it('fails when no row was updated', async () => {
+    from.mockReturnValueOnce(edicion({ data: [], error: null }))
+
+    await expect(actualizarNombreVisible('m-2', 'Anita')).rejects.toMatchObject(
+      { tipo: 'consulta' },
+    )
   })
 })

@@ -105,3 +105,22 @@ export async function resolverHogar(userId: string): Promise<ResolucionHogar> {
     return { estado: 'error', error: errorHogar('consulta', causa) }
   }
 }
+
+// Row security (`members_editarme`) only lets a member update their own row,
+// and it answers someone else's with zero rows rather than an error, so an
+// empty answer is a failure too.
+export async function actualizarNombreVisible(
+  miembroId: string,
+  nombre: string,
+): Promise<Miembro> {
+  const { data, error } = await insforge.database
+    .from('household_members')
+    .update({ display_name: nombre })
+    .eq('id', miembroId)
+    .select('id, household_id, user_id, display_name')
+
+  if (error) throw errorHogar('consulta', error)
+  const fila = (data as FilaMiembro[] | null)?.[0]
+  if (!fila) throw errorHogar('consulta', 'No se pudo guardar el nombre')
+  return miembroDesdeFila(fila)
+}
