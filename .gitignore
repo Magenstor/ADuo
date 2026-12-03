@@ -1,0 +1,37 @@
+
+# InsForge & AI agent skills
+.insforge
+.agent
+# Skills and agents ADuo's workflow needs are versioned; the rest stays local
+.agents/*
+!.agents/skills/
+.augment
+.claude/*
+!.claude/agents/
+.cline
+.github/copilot*
+.kilocode
+.qoder
+.pi
+.qwen
+.roo
+.trae
+.windsurf
+
+# Variables de entorno
+.env
+.env.*
+!.env.example
+
+# Dependencias y build
+node_modules
+dist
+
+# Credenciales de herramientas (contiene la API key de administrador)
+.mcp.json
+.codex/
+# Local Pi runtime state
+.atl/
+
+# Gentle AI SDD runtime instance markers — local ledger binding, never content
+openspec/**/.gentle-ai-instance

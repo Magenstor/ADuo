@@ -49,15 +49,62 @@ src/
     lib/                    dinero, fechas, utilidades puras
     api/                    cliente InsForge, configuración
     hogar/                  hogar y sesión: transversal por naturaleza
+    marco/                  marco de la zona autenticada: cabecera, navegación, estados
 
   test/
     setup.ts
 ```
 
+**`app/providers/` compone, no define.** La línea `providers/` del árbol enumera lo que se monta
+ahí, no lo que se escribe ahí: `QueryClientProvider` viene de `@tanstack/react-query` y
+`app/providers/query.tsx` solo lo compone. La sesión sigue el mismo patrón —`SesionProvider` y
+`useSesion` se definen en `shared/hogar/sesion-contexto.tsx` y se montan en `AppProviders`—,
+porque `app/` es la raíz de composición y nada fuera de `app/` debe importar de `app/`.
+
+**Deuda de documentación (25 de agosto de 2026):** la tarea 036 introdujo `shared/hogar/ui/` para
+la pantalla de acceso, un sublayer con forma de módulo (`domain`/`ui`) dentro de `shared/hogar/`
+que este apartado todavía no describía explícitamente. Se acepta como precedente: `shared/hogar/`
+puede tener su propio `ui/` cuando el estado que renderiza (la sesión) es transversal y no
+pertenece a `modules/`.
+
+**`shared/marco/` (3 de septiembre de 2026).** La tarea 039 añade el marco de la zona
+autenticada —cabecera, navegación y los estados compartidos de carga y de vacío— en
+`shared/marco/ui/`, extendiendo el precedente anterior. No va en `shared/ui/`, que la regla 4.4
+reserva al código que genera la CLI de shadcn; no va en `app/`, porque `routes/_privado.tsx`
+tiene que importarlo y nada fuera de `app/` debe importar de `app/`; y no va en
+`shared/hogar/ui/`, porque la navegación y los estados vacíos no renderizan la sesión, que es
+justo lo que justifica aquel sublayer. `shared/marco/` puede leer de `shared/hogar/`, nunca al
+revés, y no importa de `modules/` (regla 4.3).
+
 **`shared/hogar/` no es un módulo.** Hogar, miembros y sesión los necesitan los tres módulos y no
 son el dominio de ninguno. Vive en `shared` precisamente porque es el contexto compartido, y
 convertirlo en un cuarto módulo crearía dependencias de todos hacia él, que es justo lo que las
 fronteras de módulo intentan evitar.
+
+### 2.1 Las rutas se quedan en `src/routes/`
+
+**Decidido el 22 de agosto de 2026.** TanStack Router genera el árbol por ficheros desde
+`src/routes/`, y ahí se quedan. Cada archivo de ruta es una cáscara fina que declara la URL e
+importa el componente del módulo:
+
+```tsx
+// src/routes/listas.tsx
+export const Route = createFileRoute('/listas')({ component: ListasPage })
+```
+
+La lógica, el estado y los componentes viven en `modules/<módulo>/ui/`. **Lo que rompería la
+frontera del módulo es meter lógica de listas en `src/routes/`, no tener ahí un punto de entrada.**
+
+Se valoró la alternativa: `virtualRouteConfig` en `tsr.config.json` con `@tanstack/virtual-file-routes`,
+que permite montar `modules/listas/ui/routes` con el helper `physical()` y conservar el enrutado por
+convención dentro. Técnicamente cuesta un archivo de configuración y funciona.
+
+Se descarta **por ahora** por la misma razón que se descartó Feature-Sliced Design en el apartado
+1.1: con un solo módulo, resuelve un problema que todavía no existe.
+
+**Cuándo reconsiderarlo:** al empezar el módulo 2. Migrar entonces es mover archivos y declarar el
+mount, no reescribir. El riesgo asumido es que migrar veinte rutas cuesta más que montarlo hoy con
+una — se acepta a cambio de no cargar con la indirección durante todo el módulo 1.
 
 ## 3. Las cuatro capas de un módulo
 
