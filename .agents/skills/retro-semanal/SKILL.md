@@ -1,6 +1,6 @@
 ---
 name: retro-semanal
-description: "Trigger: retro semanal, weekly retro, the Monday retro task. Read ADuo's week from Infinitary's task record, compute the four numbers, find causes repeated in two or more tasks, and propose at most 2 changes to AGENTS.md or the skills in one pull request to develop."
+description: "Trigger: retro semanal, weekly retro, the Monday retro task. Read ADuo's week from Infinitary's task record, compute the four numbers, find causes repeated in two or more tasks, and propose at most 2 changes to AGENTS.md or the skills in one pull request to main."
 metadata:
   version: "1.0"
 ---
@@ -16,7 +16,7 @@ The retro measures how the agents worked last week and proposes the smallest cha
 | Rule | Requirement |
 |------|-------------|
 | What it may change | Only `AGENTS.md` and the `SKILL.md` files under `.agents/skills/`. Never app code, CI, tests, scripts or SQL, including this skill's `run.sh`, `cifras.sql` and `test/`. |
-| How much | At most 2 changes, each one commit, in one pull request to `develop`. |
+| How much | At most 2 changes, each one commit, in one pull request to `main`. |
 | When | Only for a cause repeated in two or more tasks. One-off problems are reported, never turned into rules. |
 | Evidence | Each change names the pull requests (`#N`) that show its cause. Task keys go on the card and the report, never in the pull request text. |
 | Copied block | Never edit inside `<!-- gentle-ai:agent-routing -->` in `AGENTS.md`: it is copied unchanged from gentle-ai. Add to "Working inside an Infinitary task" instead. |
@@ -44,7 +44,7 @@ Every number says how many PRs it rests on. With none, write `—`, never 0.
 6. **Decide.**
    - No repeated cause: no pull request. Show a note card with the numbers and the causes seen once, and report.
    - Repeated causes: pick at most the 2 whose fix is clearest. For each, write the smallest edit to `AGENTS.md` or a `SKILL.md` that would have avoided it. Prefer sharpening an existing rule over adding a new one.
-7. **Deliver.** Branch from `develop`, one commit per change (`docs(agents): …` or `docs(skills): …`), push and open the pull request to `develop` with `show_merge_card`. The story's why gives the four numbers; each change says which cause it answers and the `#N` pull requests that show it.
+7. **Deliver.** Branch from `main`, one commit per change (`docs(agents): …` or `docs(skills): …`), push and open the pull request to `main` with `show_merge_card`. The story's why gives the four numbers; each change says which cause it answers and the `#N` pull requests that show it.
 8. **Report.** Your card and final report carry the retro in Spanish:
    - the period, and the four numbers with their PR counts beside last period's;
    - what the previous retro changed and whether its numbers moved;
