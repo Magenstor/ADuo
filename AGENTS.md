@@ -15,7 +15,7 @@ These rules adapt ODD to Infinitary. Where they differ from the copied protocol,
 1. **Authorization.** A started Infinitary build task is the explicit change authorization the ODD Authorize step asks for. Its brief, with the captain's verbatim words, is the user's original request (`L1`). Answer and planning tasks stay read-only.
 2. **Push and pull request.** The task authorizes pushing its own branch to `origin` with the app's GitHub sign-in and opening a pull request. This replaces "push, pull request creation, and merge remain the user's decisions" and the remote-operation rule for that push only.
 3. **Merge.** Merging stays the captain's decision: it happens only through the task's merge card in Infinitary, never from a shell.
-4. **Branches.** Start every branch from `develop` and target `develop` with the pull request. Never push to `develop` or `main` directly.
+4. **Branches.** Start every branch from `main` and target `main` with the pull request. Never push to `main` directly.
 5. **Questions to the user.** A question, choice or consent the protocol (or a `gentle-ai` command) asks of the user goes on an Infinitary card. There is no `AskUserQuestion`.
 6. **Verification.** A tracked (large) feature always gets the independent per-`S#` verification at its end, not only when its Risk line names a high-risk item. Small work keeps its inline focused test and suite.
 7. **Continuous integration.** Every pull request runs `.github/workflows/ci.yml`: lint, format check, typecheck, tests and build in `frontend/`. Run the same commands locally before pushing; a pull request is ready only when the checks pass.
