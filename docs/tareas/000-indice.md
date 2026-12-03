@@ -137,7 +137,7 @@ Comprobado el 20 de agosto de 2026 contra el proyecto real de InsForge.
 | 053 | [Vaciar los comprados](053-ui-vaciar-comprados.md)          | ☑      |
 | 054 | [Buscador dentro de la lista](054-ui-buscador.md)           | ☑      |
 | 055 | [Estados vacíos](055-ui-estados-vacios.md)                  | ☑      |
-| 056 | [Editar el nombre visible propio](056-ui-nombre-visible.md) | ☐      |
+| 056 | [Editar el nombre visible propio](056-ui-nombre-visible.md) | ☑      |
 | 057 | [Ergonomía táctil](057-ui-tactil.md)                        | ☑      |
 
 ### Frontend · PWA y despliegue

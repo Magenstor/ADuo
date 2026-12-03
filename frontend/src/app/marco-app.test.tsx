@@ -1,4 +1,5 @@
 import { render, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryHistory } from '@tanstack/react-router'
 import { AppProviders } from '@/app/providers/query'
 import { getRouter } from '@/app/router'
@@ -137,6 +138,23 @@ describe('MarcoApp — visitante con sesión', () => {
     expect(await within(main).findByRole('alert')).toBeInTheDocument()
     expect(await within(main).findAllByRole('heading')).toHaveLength(1)
     expect(within(main).queryAllByRole('listitem')).toHaveLength(0)
+  })
+  // Task 056: the header name opens the screen that edits it, inside the
+  // signed-in frame.
+  it('opens the edit-name screen from the name in the banner', async () => {
+    mockUsuarioFirmado()
+    const user = userEvent.setup()
+
+    const { findByRole, router } = renderizarEn('/')
+
+    const banner = await findByRole('banner')
+    await user.click(await within(banner).findByRole('link', { name: /Ana/ }))
+
+    const main = await findByRole('main')
+    expect(
+      await within(main).findByRole('heading', { level: 2, name: 'Tu nombre' }),
+    ).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/nombre')
   })
 })
 

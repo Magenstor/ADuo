@@ -3,11 +3,12 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
 import type { ComponentType, ReactNode } from 'react'
-import { resolverHogar } from './hogar-repository'
+import { actualizarNombreVisible, resolverHogar } from './hogar-repository'
 import type {
   ErrorHogar,
   Hogar,
@@ -29,6 +30,15 @@ type RecursoHogar = ComponentType<{
 }>
 
 const ContextoHogar = createContext<EstadoHogar | undefined>(undefined)
+
+export type NombreVisible = {
+  miembro: Miembro | undefined
+  guardar: (nombre: string) => Promise<boolean>
+}
+
+const ContextoNombreVisible = createContext<NombreVisible | undefined>(
+  undefined,
+)
 
 const CARGANDO: EstadoHogar = { estado: 'loading' }
 
@@ -93,15 +103,58 @@ export function HogarProvider({
     )
   }, [])
 
+  const miembro =
+    estado.estado === 'ready'
+      ? estado.miembros.find((candidato) => candidato.userId === sesion)
+      : undefined
+
+  const guardar = useCallback(
+    async (nombre: string): Promise<boolean> => {
+      if (!miembro || sesion === undefined) return false
+      let guardado: Miembro
+      try {
+        guardado = await actualizarNombreVisible(miembro.id, nombre)
+      } catch {
+        return false
+      }
+      // Only `miembros` is replaced: keeping the `hogar` object identical is
+      // what stops `HogarProvider` from rebuilding the household's list
+      // resources for a rename. A save that lands after the session changed
+      // belongs to the old session and is not published.
+      setAlmacenada((previa) =>
+        previa?.sesion === sesion && previa.estado.estado === 'ready'
+          ? {
+              sesion,
+              estado: {
+                ...previa.estado,
+                miembros: previa.estado.miembros.map((actual) =>
+                  actual.id === guardado.id ? guardado : actual,
+                ),
+              },
+            }
+          : previa,
+      )
+      return true
+    },
+    [miembro, sesion],
+  )
+
+  const nombreVisible = useMemo(
+    () => ({ miembro, guardar }),
+    [miembro, guardar],
+  )
+
   return (
     <ContextoHogar.Provider value={estado}>
-      {estado.estado === 'ready' && Recurso ? (
-        <Recurso hogar={estado.hogar} alError={reportarErrorRecurso}>
-          {children}
-        </Recurso>
-      ) : (
-        children
-      )}
+      <ContextoNombreVisible.Provider value={nombreVisible}>
+        {estado.estado === 'ready' && Recurso ? (
+          <Recurso hogar={estado.hogar} alError={reportarErrorRecurso}>
+            {children}
+          </Recurso>
+        ) : (
+          children
+        )}
+      </ContextoNombreVisible.Provider>
     </ContextoHogar.Provider>
   )
 }
@@ -111,4 +164,13 @@ export function useHogar(): EstadoHogar {
   if (!estado)
     throw new Error('useHogar() must be called within a <HogarProvider>')
   return estado
+}
+
+export function useNombreVisible(): NombreVisible {
+  const nombreVisible = useContext(ContextoNombreVisible)
+  if (!nombreVisible)
+    throw new Error(
+      'useNombreVisible() must be called within a <HogarProvider>',
+    )
+  return nombreVisible
 }

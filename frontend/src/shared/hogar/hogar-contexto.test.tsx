@@ -1,15 +1,21 @@
 import { StrictMode } from 'react'
 import type { ReactNode } from 'react'
-import { render, renderHook, waitFor } from '@testing-library/react'
-import { HogarProvider, useHogar } from './hogar-contexto'
+import { act, render, renderHook, waitFor } from '@testing-library/react'
+import { HogarProvider, useHogar, useNombreVisible } from './hogar-contexto'
 import type { EstadoHogar } from './hogar-contexto'
 
-const { useSesion, resolverHogar } = vi.hoisted(() => ({
-  useSesion: vi.fn(),
-  resolverHogar: vi.fn(),
-}))
+const { useSesion, resolverHogar, actualizarNombreVisible } = vi.hoisted(
+  () => ({
+    useSesion: vi.fn(),
+    resolverHogar: vi.fn(),
+    actualizarNombreVisible: vi.fn(),
+  }),
+)
 vi.mock('./sesion-contexto', () => ({ useSesion }))
-vi.mock('./hogar-repository', () => ({ resolverHogar }))
+vi.mock('./hogar-repository', () => ({
+  resolverHogar,
+  actualizarNombreVisible,
+}))
 
 function Wrapper({ children }: { children: ReactNode }) {
   return <HogarProvider>{children}</HogarProvider>
@@ -231,5 +237,76 @@ describe('HogarProvider / useHogar', () => {
 
     expect(registro.length).toBe(rendersAntes)
     expect(registro.some((estado) => estado.estado === 'ready')).toBe(false)
+  })
+})
+
+// Task 056: each member edits their own visible name.
+describe('useNombreVisible', () => {
+  const casa = { id: 'h-1', nombre: 'Casa' }
+  const ana = { id: 'm-1', householdId: 'h-1', userId: 'u-1', nombre: 'Ana' }
+  const luis = { id: 'm-2', householdId: 'h-1', userId: 'u-2', nombre: 'Luis' }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    useSesion.mockReturnValue({
+      user: { id: 'u-1' },
+      loading: false,
+      error: null,
+    })
+    resolverHogar.mockResolvedValue({
+      estado: 'ready',
+      hogar: casa,
+      miembros: [luis, ana],
+    })
+  })
+
+  function renderizar() {
+    return renderHook(
+      () => ({ hogar: useHogar(), nombre: useNombreVisible() }),
+      { wrapper: Wrapper },
+    )
+  }
+
+  it("exposes the signed-in user's own member, not another one", async () => {
+    const { result } = renderizar()
+
+    await waitFor(() => expect(result.current.nombre.miembro).toEqual(ana))
+  })
+
+  it('publishes a saved name to the household without replacing the household', async () => {
+    actualizarNombreVisible.mockResolvedValue({ ...ana, nombre: 'Anita' })
+    const { result } = renderizar()
+    await waitFor(() => expect(result.current.hogar.estado).toBe('ready'))
+    const hogarAntes =
+      result.current.hogar.estado === 'ready' && result.current.hogar.hogar
+
+    let guardado: boolean | undefined
+    await act(async () => {
+      guardado = await result.current.nombre.guardar('Anita')
+    })
+
+    expect(guardado).toBe(true)
+    expect(actualizarNombreVisible).toHaveBeenCalledWith('m-1', 'Anita')
+    expect(result.current.hogar).toMatchObject({
+      estado: 'ready',
+      miembros: [luis, { ...ana, nombre: 'Anita' }],
+    })
+    expect(
+      result.current.hogar.estado === 'ready' && result.current.hogar.hogar,
+    ).toBe(hogarAntes)
+  })
+
+  it('keeps the previous name when saving fails', async () => {
+    actualizarNombreVisible.mockRejectedValue(new Error('denied'))
+    const { result } = renderizar()
+    await waitFor(() => expect(result.current.nombre.miembro).toEqual(ana))
+
+    let guardado: boolean | undefined
+    await act(async () => {
+      guardado = await result.current.nombre.guardar('Anita')
+    })
+
+    expect(guardado).toBe(false)
+    expect(result.current.nombre.miembro).toEqual(ana)
   })
 })
