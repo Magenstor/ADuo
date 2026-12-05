@@ -4,9 +4,9 @@
 -- members_editarme solo comprobaba user_id = auth.uid(). Un miembro podia
 -- poner en SU fila el household_id de otro hogar y pasar a ser miembro de
 -- ese hogar: leer sus listas, sus articulos, sus miembros y su auditoria.
--- Bastaba un PATCH sin filtro y con return=minimal. Con un filtro o un
--- RETURNING, Postgres exige ademas que la fila nueva pase members_leer, y
--- eso lo frenaba, pero solo por casualidad.
+-- Bastaba un PATCH sin filtro y con return=minimal. Con un filtro, o con un
+-- RETURNING que lea columnas de la fila, Postgres exige ademas que la fila
+-- nueva pase members_leer, y eso lo frenaba, pero solo por casualidad.
 --
 -- Una politica no compara la fila vieja con la nueva, asi que van dos
 -- cerrojos, y cada uno basta por si solo:

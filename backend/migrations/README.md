@@ -75,14 +75,20 @@ accion es peor que uno que anota "no se quien fue".
 ## Verificacion de la migracion 009 (2026-12-05)
 
 `members_editarme` solo comprobaba `user_id = auth.uid()`. Un miembro podia mandar
-`PATCH /household_members` sin filtro, con `{"household_id": "<otro hogar>"}` y
-`Prefer: return=minimal`, y pasar a ser miembro del otro hogar. Con un filtro o un `RETURNING`
-no pasaba, porque Postgres exige entonces que la fila nueva cumpla tambien `members_leer`.
+`PATCH /api/database/records/household_members` sin filtro, con
+`{"household_id": "<otro hogar>"}` y `Prefer: return=minimal`, y pasar a ser miembro del otro
+hogar. Con un filtro, o con un `RETURNING` que lea columnas de la fila, no pasaba, porque Postgres
+exige entonces que la fila nueva cumpla tambien `members_leer`.
 
-Se comprobo en un Postgres 16 local con las migraciones 001 a 009 y PostgREST delante, con
-sustitutos de lo que trae InsForge (`auth.users`, `auth.uid()`, los roles `anon` y
-`authenticated` y sus permisos amplios por defecto). Dos usuarios, cada uno solo en su hogar.
-**No es el proyecto real**, donde la 009 todavia no esta aplicada a 2026-12-05: alli se comprueba con la prueba 7 del paso D de
+Se comprobo dos veces, con dos usuarios cada uno solo en su hogar:
+
+- En una instancia local de InsForge (`npx @insforge/cli local start`, Postgres 15), aplicando 001
+  a 009 con su propio ejecutor de migraciones y con usuarios dados de alta por su API.
+- En un Postgres 16 con PostgREST delante y sustitutos de lo que trae InsForge, para probar cada
+  cerrojo por separado.
+
+**No es el proyecto real**, donde la 009 todavia no esta aplicada a 2026-12-05: alli se comprueba
+con la prueba 7 del paso D de
 [`06-Pruebas-tras-el-primer-login.md`](../../docs/06-Pruebas-tras-el-primer-login.md).
 
 | Comprobacion | Sin 009 | Con 009 |
