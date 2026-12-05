@@ -17,11 +17,13 @@ Demostrar que un usuario de otro hogar no llega a nuestras filas. Criterio de ac
 - [ ] Intentar leer nuestras filas desde esa cuenta.
 - [ ] Intentar insertar, actualizar y borrar en nuestro hogar desde esa cuenta.
 - [ ] Intentar leer nuestro `audit_log`.
+- [ ] Intentar mudar la fila propia de `household_members` a nuestro hogar.
 
 ## Hecho cuando
 
 - Los cuatro verbos fallan desde el hogar ajeno.
 - La auditoría ajena tampoco se lee.
+- Nadie se cuela en nuestro hogar cambiando el `household_id` de su propia fila.
 
 ## Ojo con esto
 

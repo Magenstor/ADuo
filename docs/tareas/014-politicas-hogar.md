@@ -37,3 +37,10 @@ aunque no pueda leerlo.
 ## Resultado (20 de agosto de 2026)
 
 Políticas de miembro en los cuatro verbos. **Hizo falta la función `hogares_del_usuario()`** — ver el aviso.
+
+## Corrección (5 de diciembre de 2026)
+
+`members_editarme` solo comprobaba `user_id = auth.uid()`, y eso dejaba a un miembro poner en su
+fila el `household_id` de otro hogar y colarse en él. Lo cierra la migración
+`backend/migrations/009_miembro_no_cambia_de_hogar.sql`: el cliente solo puede escribir
+`display_name`, y la política exige que la fila nueva siga en un hogar del usuario.
