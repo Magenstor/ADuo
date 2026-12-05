@@ -20,7 +20,7 @@ These rules adapt ODD to Infinitary. Where they differ from the copied protocol,
 6. **Verification.** A tracked (large) feature always gets the independent per-`S#` verification at its end, not only when its Risk line names a high-risk item. Small work keeps its inline focused test and suite.
 7. **Continuous integration.** Every pull request runs `.github/workflows/ci.yml`: lint, format check, typecheck, tests and build in `frontend/`. Run the same commands locally before pushing; a pull request is ready only when the checks pass.
 8. **Engram.** Infinitary crewmates have no Engram tools. The feature document in `odd/tasks/` is the only record: skip the Engram mirror and resume from that document.
-9. **Skills.** The skills ADuo uses are versioned in `.agents/skills/`, which Infinitary serves to every crewmate. ODD names `work-unit-commits` and `chained-pr`; `judgment-day` runs a dual adversarial review when one is asked for.
+9. **Skills.** The skills ADuo uses are versioned in `.agents/skills/`, which Infinitary serves to every crewmate. ODD names `work-unit-commits` and `chained-pr`; `judgment-day` runs a dual adversarial review when one is asked for; `retro-semanal` runs the weekly retro that a Monday Automation rule starts.
 10. **Agents.** Infinitary crewmates do not load `.claude/agents/`. When a skill names one of the agents kept there (`jd-judge-a`, `jd-judge-b`, `jd-fix-agent`), launch a general-purpose subagent and give it that file's body as its instructions.
 
 The block below is copied unchanged from the gentle-ai 4.3.1 global instructions (`~/.claude/CLAUDE.md`). When gentle-ai updates it, copy the block again rather than editing it here, so the two stay comparable.
