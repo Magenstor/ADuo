@@ -175,11 +175,18 @@ curl -s "$URL/api/database/records/audit_log?household_id=eq.<ID_HOGAR>" \
 curl -s -X POST "$URL/api/database/records/audit_log" \
   -H "Authorization: Bearer $TOK_B" -H 'Content-Type: application/json' \
   -d '[{"table_name":"shopping_items","row_id":"00000000-0000-0000-0000-000000000000","household_id":"<ID_HOGAR_B>","action":"INSERT"}]'
+
+# 7 · MUDARSE AL HOGAR AJENO — debe fallar con 403 permission denied
+# Sin filtro y con return=minimal a propósito: es la forma que se colaba antes de la migración 009
+curl -s -X PATCH "$URL/api/database/records/household_members" \
+  -H "Authorization: Bearer $TOK_B" -H 'Content-Type: application/json' \
+  -H 'Prefer: return=minimal' -d '{"household_id":"<ID_HOGAR>"}'
 ```
 
-**Los seis tienen que fallar o devolver vacío.** Repetir la 1 con `$TOK_A` para confirmar que el
-dueño **sí** ve sus datos: si las seis fallan y la de A también, no has probado el aislamiento, has
-roto la aplicación.
+**Los siete tienen que fallar o devolver vacío.** Repetir la 1 con `$TOK_A` para confirmar que el
+dueño **sí** ve sus datos: si las siete fallan y la de A también, no has probado el aislamiento, has
+roto la aplicación. Tras la 7, repetir la 1 con `$TOK_B`: si ahora devuelve las filas de A, B se ha
+colado en el hogar.
 
 > ⚠️ **Ojo con el 3 y el 4.** Con RLS, un `UPDATE` o `DELETE` que no encuentra filas visibles
 > devuelve **éxito con cero filas afectadas**, no un error. Un `200 []` es el resultado correcto.
@@ -225,6 +232,7 @@ Qué hay que anotar:
 |---|---|
 | B lee datos de A | La política del apartado 4 de `007_seguridad_de_fila.sql`, y que RLS esté activo |
 | B escribe en el hogar de A | Falta el `WITH CHECK`, o la política de `INSERT` es demasiado laxa |
+| B se muda al hogar de A | Falta `009_miembro_no_cambia_de_hogar.sql`, o alguien devolvió a `authenticated` el `UPDATE` de toda la tabla |
 | `actor_id` sale `NULL` con usuario real | `auth.uid()` no llega al trigger desde REST. Bloquea la auditoría entera |
 | `created_by` acepta un valor falso | El trigger no impone. Revisar `005_auditoria_en_fila.sql` |
 | B se suscribe al canal de A | `realtime.channel_name()` no devuelve lo esperado en la política |

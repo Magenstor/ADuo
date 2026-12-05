@@ -270,6 +270,12 @@ CREATE POLICY solo_mi_hogar ON shopping_items
 Se aplica igual a `households`, `household_members`, `shopping_lists` y `shopping_items`. **Funciona
 con N miembros sin cambios:** nunca dependió del límite de dos.
 
+**En `household_members` el cliente solo edita su propio `display_name`.** Una política compara la
+fila nueva con una regla, no con la fila vieja, así que no basta para impedir que alguien ponga en
+su fila el `household_id` de otro hogar y se cuele en él. Lo impiden dos cerrojos de la migración
+`009_miembro_no_cambia_de_hogar.sql`: el permiso de `UPDATE` solo sobre la columna `display_name`, y
+un `WITH CHECK` que exige que la fila nueva siga en un hogar del usuario.
+
 ## 6. Seguridad de la tabla de auditoría
 
 Un registro de auditoría que se puede modificar no es un registro de auditoría.

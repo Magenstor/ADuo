@@ -13,6 +13,7 @@ si algo cambia, se anade una migracion nueva.
 | 006 | `006_audit_log.sql` | [010](../../docs/tareas/010-tabla-audit-log.md), [011](../../docs/tareas/011-trigger-auditoria.md) |
 | 007 | `007_seguridad_de_fila.sql` | [013](../../docs/tareas/013-habilitar-rls.md), [014](../../docs/tareas/014-politicas-hogar.md), [015](../../docs/tareas/015-politica-audit-log.md) |
 | 008 | `008_realtime.sql` | [017](../../docs/tareas/017-canal-hogar.md) a [021](../../docs/tareas/021-bloquear-publish.md) |
+| 009 | `009_miembro_no_cambia_de_hogar.sql` | Corrige `members_editarme` de [014](../../docs/tareas/014-politicas-hogar.md) |
 
 ## Por que existe esta carpeta
 
@@ -70,3 +71,32 @@ que tolerar un `writeDelete` sobre una clave que ya no existe.
 `auth.uid()` devuelve `NULL` en consulta de administrador, asi que un `NOT NULL` haria fallar toda
 operacion de consola. `NULL` significa "no lo hizo un usuario". Un registro que se niega a anotar una
 accion es peor que uno que anota "no se quien fue".
+
+## Verificacion de la migracion 009 (2026-12-05)
+
+`members_editarme` solo comprobaba `user_id = auth.uid()`. Un miembro podia mandar
+`PATCH /api/database/records/household_members` sin filtro, con
+`{"household_id": "<otro hogar>"}` y `Prefer: return=minimal`, y pasar a ser miembro del otro
+hogar. Con un filtro, o con un `RETURNING` que lea columnas de la fila, no pasaba, porque Postgres
+exige entonces que la fila nueva cumpla tambien `members_leer`.
+
+Se comprobo dos veces, con dos usuarios cada uno solo en su hogar:
+
+- En una instancia local de InsForge (`npx @insforge/cli local start`, Postgres 15), aplicando 001
+  a 009 con su propio ejecutor de migraciones y con usuarios dados de alta por su API.
+- En un Postgres 16 con PostgREST delante y sustitutos de lo que trae InsForge, para probar cada
+  cerrojo por separado.
+
+**No es el proyecto real**, donde la 009 todavia no esta aplicada a 2026-12-05: alli se comprueba
+con la prueba 7 del paso D de
+[`06-Pruebas-tras-el-primer-login.md`](../../docs/06-Pruebas-tras-el-primer-login.md).
+
+| Comprobacion | Sin 009 | Con 009 |
+|---|---|---|
+| A manda el `PATCH` sin filtro con el `household_id` de B | `204`, y A lee las listas y los miembros de B | `403 permission denied`, A sigue viendo solo su hogar |
+| A pone el `user_id` de B en su fila | La politica lo rechaza | `permission denied` |
+| A cambia su `display_name` como la app | `200` con la fila | `200` con la fila, y `audit_log` anota a A |
+| A cambia el `display_name` de B | `200 []` | `200 []` |
+| Solo la politica: se devuelve `UPDATE (household_id)` y A repite la mudanza | Entra en el hogar de B | La politica la rechaza |
+
+La ultima fila prueba que cada cerrojo basta por si solo.
