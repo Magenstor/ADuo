@@ -14,10 +14,12 @@ INSERT INTO v_tasks_v1 VALUES
   -- t2: built on the plan, merged; t3 is its review.
   ('t2', 'T-2', 'T', NULL, 'Build', 'merged', 1796323600000, 1796325400000, 1796332600000, 'T-1'),
   ('t3', 'T-3', 'T', 't2', 'Review', 'answered', 1796329000000, 1796329000000, 1796330800000, NULL),
-  -- t4: a PR that was dropped after red checks.
-  ('t4', 'T-4', 'T', NULL, 'Dropped', 'dropped', 1796334400000, 1796334400000, 1796341600000, NULL),
+  -- t4: a PR that was discarded after red checks.
+  ('t4', 'T-4', 'T', NULL, 'Discarded', 'discarded', 1796334400000, 1796334400000, 1796341600000, NULL),
   -- t5: a merged PR with no intervention.
   ('t5', 'T-5', 'T', NULL, 'Clean', 'merged', 1796341600000, 1796343400000, 1796348800000, NULL),
+  -- t7: filed, then started later by a captain message; never a PR.
+  ('t7', 'T-7', 'T', NULL, 'Queued', 'cancelled', 1796350000000, 1796357200000, 1796360000000, NULL),
   -- t6: merged after the period ends.
   ('t6', 'T-6', 'T', NULL, 'Later', 'merged', 1796400000000, 1796400000000, 1796428000000, NULL),
   -- o1: another project in the same period.
@@ -37,10 +39,14 @@ INSERT INTO v_task_events_v1 VALUES
   ('t2', 'T-2', 1796332600000, 'merged', 'Merged #14 on GitHub.'),
   ('t4', 'T-4', 1796334400005, 'ask', 'Try something'),
   ('t4', 'T-4', 1796334400010, 'dispatched', 'crewmate 4 started on anthropic-claude/claude-sonnet-5-5'),
-  ('t4', 'T-4', 1796336200000, 'dispatched', 'crewmate 4 started on anthropic-claude/claude-opus-5-5'),
+  ('t4', 'T-4', 1796336200000, 'dispatched', 'crewmate 4 started on anthropic-claude/claude-sonnet-5-5'),
   ('t4', 'T-4', 1796338000000, 'pr_opened', 'opened PR #15'),
   ('t4', 'T-4', 1796339800000, 'ci', 'CI red on PR #15 head def'),
+  ('t4', 'T-4', 1796339000000, 'steered', 'The captain typed this to you in your task''s Crewmate tab, where they read your session as you work.'),
   ('t4', 'T-4', 1796340000000, 'interrupted', 'interrupt requested'),
+  ('t4', 'T-4', 1796340000016, 'interrupted', 'interrupt requested'),
+  ('t7', 'T-7', 1796350000005, 'ask', 'Queue this'),
+  ('t7', 'T-7', 1796357200005, 'ask', 'Start it now'),
   ('t5', 'T-5', 1796341600005, 'ask', 'Clean change'),
   ('t5', 'T-5', 1796345200000, 'pr_opened', 'opened PR #16'),
   ('t5', 'T-5', 1796348800000, 'merged', 'Merged #16 on GitHub.'),

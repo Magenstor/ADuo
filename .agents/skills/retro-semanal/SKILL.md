@@ -36,15 +36,15 @@ Every number says how many PRs it rests on. With none, write `—`, never 0.
 
 ## Steps
 
-1. **Check the query.** Run `.agents/skills/retro-semanal/test/run-test.sh`. If it fails, stop: report the failure and do not compute numbers, because the record's shape changed.
+1. **Check the query.** Run `.agents/skills/retro-semanal/test/run-test.sh`. If it fails, stop: report the failure and do not compute numbers, because `cifras.sql` or its fixture is broken.
 2. **Pick the period.** It ends when your task started and begins 7 days earlier, both in Unix milliseconds (`date +%s` times 1000). Find the previous retro with the `tasks` tool (project `ADUO`, status `closed`, text `Retro semanal ADuo`). If it is older than 7 days, start the period at its creation instead, so no week is skipped. The previous period is the same length just before.
 3. **Read the numbers.** Run `.agents/skills/retro-semanal/run.sh ADUO <since> <until>` for this period and again for the previous one. Each prints four sections: `pr` (one row per PR), `summary` (the four numbers and their counts), `intervention` (each event counted) and `task` (every task closed in the period with its signals).
 4. **Read the previous retro.** Read its report with the `tasks` tool. Note what it changed, whether that pull request merged, and whether the numbers it targeted moved.
-5. **Find repeated causes.** For each `task` row with a signal (`ci_not_green` > 0, `interventions` > 0, `child_tasks` > 0, `starts` > 1, or a close other than merged, finished or answered), read that task with the `tasks` tool: its reports, checks and reviews, and choices. Read the timeline only for the events you need. Name the cause in one line each: a captain correction, failed checks, a review finding, an interrupt, a restart or a stronger model. A cause is repeated when the same cause appears in two or more tasks.
+5. **Find repeated causes.** For each `task` row with a signal (`ci_not_green` > 0, `interventions` > 0, `child_tasks` > 0, `starts` > 1, or a close other than merged, finished or answered, such as superseded when the work moved to a stronger model), read that task with the `tasks` tool: its reports, checks and reviews, and choices. Read the timeline only for the events you need. Name the cause in one line each: a captain correction, failed checks, a review finding, an interrupt, a restart or a stronger model. A cause is repeated when the same cause appears in two or more tasks.
 6. **Decide.**
    - No repeated cause: no pull request. Show a note card with the numbers and the causes seen once, and report.
    - Repeated causes: pick at most the 2 whose fix is clearest. For each, write the smallest edit to `AGENTS.md` or a `SKILL.md` that would have avoided it. Prefer sharpening an existing rule over adding a new one.
-7. **Deliver.** Branch from `main`, one commit per change (`docs(agents): …` or `docs(skills): …`), push and open the pull request to `main` with `show_merge_card`. The story's why gives the four numbers; each change says which cause it answers and the `#N` pull requests that show it.
+7. **Deliver.** Branch from `main`, one commit per change (`docs(agents): …` or `docs(skills): …`), push and open the pull request to `main` with `show_merge_card`. The pull request names, for each change, the cause it answers and the `#N` pull requests that show it. The four numbers come from the captain's private task record: they go on the card and in the report, never in the pull request.
 8. **Report.** Your card and final report carry the retro in Spanish:
    - the period, and the four numbers with their PR counts beside last period's;
    - what the previous retro changed and whether its numbers moved;
@@ -55,6 +55,7 @@ Every number says how many PRs it rests on. With none, write `—`, never 0.
 
 ## Limits
 
-- The intervention rule matches the host's English wording for relayed messages (Infinitary 0.8.13). If those phrases change, interventions stop being counted without an error; when the count is lower than what you read in step 5, say so in the report.
+- The intervention rule matches the host's English wording for thread replies and Crewmate-tab messages (Infinitary 0.8.13). If those phrases change, interventions stop being counted without an error; when the count is lower than what you read in step 5, say so in the report.
 - A plan shared by several PRs adds its full cost to each of them.
+- A merge or discard the captain types as a message, instead of clicking, counts as an intervention.
 - The script reads `~/Library/Application Support/infinitary/firstmate.db`, Infinitary's record on macOS. Pass another path as the fourth argument when it lives elsewhere.

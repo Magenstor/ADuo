@@ -47,20 +47,27 @@ UNION
 SELECT task_id, basis_id FROM prs WHERE basis_id IS NOT NULL;
 
 -- A captain intervention: an interrupt, a message in the Crewmate tab, a reply
--- in a card's thread, or a message the first mate relayed to the task later on.
--- The ask that files a task lands within milliseconds of its creation, so only
--- asks more than a minute after creation count. Approve and merge clicks are
--- card_resolved events and never count. The steered phrases are the host's own
--- English wording (Infinitary 0.8.13); if it changes, these stop matching.
+-- in a card's thread, or a message the first mate relayed to the task after it
+-- started. The ask that files a task, and the message that starts a queued one,
+-- land within milliseconds of its creation or start, so only asks more than a
+-- minute after the start count. Each stop of a running turn writes two
+-- identical interrupted rows (on request and when the turn aborts), so a second
+-- one within a minute of the first is the same interrupt. Approve and merge
+-- clicks are card_resolved events and never count. The steered phrases are the
+-- host's own English wording for thread replies and Crewmate-tab messages
+-- (Infinitary 0.8.13); if it changes, these stop matching.
 CREATE TEMP TABLE captain_events AS
 SELECT e.task_id, e.key, e.at, e.kind,
        replace(substr(e.text, 1, 120), char(10), ' ') AS text
 FROM v_task_events_v1 e
 JOIN v_tasks_v1 owner ON owner.task_id = e.task_id
-WHERE e.kind = 'interrupted'
+WHERE (e.kind = 'interrupted' AND NOT EXISTS (
+          SELECT 1 FROM v_task_events_v1 p
+          WHERE p.task_id = e.task_id AND p.kind = 'interrupted'
+            AND p.at < e.at AND p.at >= e.at - 60000))
    OR (e.kind = 'steered' AND (e.text LIKE 'The captain replied in the thread%'
                             OR e.text LIKE 'The captain typed this to you%'))
-   OR (e.kind = 'ask' AND e.at > owner.created_at + 60000);
+   OR (e.kind = 'ask' AND e.at > COALESCE(owner.started_at, owner.created_at) + 60000);
 
 CREATE TEMP TABLE inter AS
 SELECT f.root, c.key, c.at, c.kind, c.text
@@ -78,7 +85,7 @@ SELECT
   (SELECT COUNT(*) FROM fam f JOIN v_usage_v1 u ON u.task_id = f.id
     WHERE f.root = p.task_id AND u.cost IS NULL) AS unpriced_calls,
   ROUND((p.merged_at - COALESCE(p.basis_created_at, p.created_at)) / 3600000.0, 2) AS cycle_h,
-  ROUND((p.started_at - p.created_at) / 3600000.0, 2) AS wait_h,
+  ROUND((p.started_at - COALESCE(p.basis_created_at, p.created_at)) / 3600000.0, 2) AS wait_h,
   ROUND((p.pr_at - p.started_at) / 3600000.0, 2) AS work_h,
   ROUND((p.merged_at - p.pr_at) / 3600000.0, 2) AS pr_h,
   (SELECT COUNT(*) FROM inter i WHERE i.root = p.task_id) AS interventions
@@ -121,7 +128,8 @@ ORDER BY r.key, i.at;
 
 -- 4. Every task of the project closed in the period, PR or not, with the
 -- signals the retro reads for repeated causes. A task started more than once
--- was restarted or moved to a stronger model.
+-- was restarted; work moved to a stronger model continues in a new task and
+-- the old one closes as superseded.
 SELECT 'task' AS section, t.key, t.title, t.closed_reason,
   (SELECT COUNT(*) FROM v_task_events_v1 e WHERE e.task_id = t.task_id
      AND e.kind = 'ci' AND e.text NOT LIKE 'CI green%'
