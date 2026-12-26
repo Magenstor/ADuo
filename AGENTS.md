@@ -44,5 +44,6 @@ A started Infinitary build task counts as that request for its own branch and pu
 ## Tools
 
 - The user installs the code skills by hand. Do not install skills, tools or libraries without a request.
+- Before you write code, read `rust-best-practices` and `gpui-kit` in `.agents/skills/`. Before you change a screen, read `gpui-kit-design-guides` too. If a skill contradicts `DESIGN.md` or `docs/`, this repository wins.
 - Read the installed gpui-kit version's own docs and examples before you use a component. The library changes often and memory of it is unreliable.
 - The plan document is `docs/plan.md`, with its Engram copy under `pstack/app-escritorio/tasks`. Do not create a second one.
