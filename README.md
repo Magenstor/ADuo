@@ -3,7 +3,7 @@
 ADuo es una aplicación de escritorio para llevar tu dinero: cuánto tienes, en qué bolsa está y en qué se va.
 Es para una sola persona, guarda los datos en tu Mac y no necesita cuenta ni conexión.
 
-**Estado:** en planificación. Todavía no hay código de la aplicación.
+**Estado:** base técnica en construcción. Todavía no hay una versión para usar.
 
 ![Pantalla de resumen con datos inventados](docs/diseno/resumen.png)
 

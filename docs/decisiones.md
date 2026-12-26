@@ -35,7 +35,27 @@ El sprint 1 es la app de escritorio con todas las funciones. El sprint 2 la llev
 | egui | Habría que hacer a mano casi todo el diseño |
 | SwiftUI | Muy integrado en macOS, pero las pantallas serían en Swift |
 
-Un prototipo confirma o tumba esta decisión antes de construir.
+**Resultado del prototipo ([#29](https://github.com/Magenstor/ADuo/issues/29)), 26 de diciembre de 2026.** Medido en un Apple M1 con 16 GB, versión final y 50.000 movimientos inventados. **El propietario confirma gpui-kit**, con los cambios de abajo.
+
+| Qué | Límite | Medido |
+|---|---|---|
+| App instalada | 40 MB | 12,3 MB |
+| Desde que se abre hasta ver el resumen | 1 s | 0,23 a 0,29 s |
+| Memoria en reposo | 150 MB | 36 a 66 MB |
+| Procesador en reposo | Cerca del 0 % | 0,1 % durante 30 s. Una medida anterior de 5 s dio 4 %, no se repitió y no se sabe la causa |
+| Guardar un gasto y ver el nuevo saldo | 100 ms | 25 a 44 ms |
+| Desplazar una lista de 500 filas | Sin saltos | Un fotograma cada 16,7 ms. El peor de 1.800, 23 ms |
+
+Compilar desde cero tarda 1 min 18 s en desarrollo y 3 min 37 s en la versión final. Tras un cambio pequeño, 3 s en desarrollo. Bastan las Command Line Tools.
+
+Funcionan: la gráfica de flujo con ratón y teclado, el diálogo, la base de datos cifrada, la copia, la restauración y el llavero. El propietario elige el cristal denso, con un 86 % de opacidad. Faltan por comprobar a mano Touch ID y VoiceOver.
+
+Cambios respecto al plan:
+
+- **La gráfica de flujo de la librería no sirve tal cual.** Solo reacciona al pasar el ratón y VoiceOver la ve como una sola imagen. Se usa su cálculo de posiciones, la app pinta las cintas y pone un botón real en cada rama. Son unas 200 líneas.
+- **Hace falta un certificado de firma estable.** Sin él, macOS vuelve a pedir permiso para leer la clave cada vez que cambia el ejecutable.
+- **Los elementos propios necesitan `.test_support()`** para que las pruebas los encuentren.
+- **`use gpui_kit::*` tapa la macro `#[test]` de Rust.** En los módulos de pruebas hay que importar `std::prelude::v1::test`.
 
 ## 4. SQLite con `rusqlite`
 
@@ -76,3 +96,16 @@ Las de la web se han borrado. Las nuevas se crean cuando existe lo que comprueba
 ## 12. La app tiene que ser ligera
 
 **26 de diciembre de 2026.** El propietario pide una aplicación «lo mas optimizada y liviana posible». Hay límites de peso, memoria y velocidad en [calidad.md](calidad.md#límites-de-peso-y-velocidad). No se añade una librería para algo que `gpui-kit` ya trae, y sus funciones opcionales quedan apagadas si no se usan.
+
+## 13. Organizar por funcionalidad
+
+**26 de diciembre de 2026.** Cada funcionalidad es un crate con sus reglas, sus consultas y sus pantallas. Lo elige el propietario, siguiendo la [guía de gpui-kit](https://gpui-kit.com/docs/coding-guides). Sustituye a la división por capas `core`, `storage` y `app`.
+
+**A favor:** un cambio se hace en un solo sitio, Rust recompila y prueba solo ese crate, y una función se puede quitar entera.
+
+**Coste aceptado:** el compilador ya no impide que las reglas del dinero usen `gpui`, así que lo vigila una comprobación por archivo. Si el iPhone acaba con pantallas en SwiftUI, habrá que separar antes las reglas y los datos.
+
+| Opción | Por qué no |
+|---|---|
+| Capas `core`, `storage` y `app` | Cada función queda repartida en tres sitios |
+| Un crate con la lógica y otro con las pantallas | Facilita SwiftUI, pero separa cada función en dos y se aparta de la guía |
