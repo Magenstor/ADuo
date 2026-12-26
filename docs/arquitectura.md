@@ -10,52 +10,49 @@ Cargo.toml  rust-toolchain.toml  clippy.toml  deny.toml  justfile
 crates/
   core/       reglas del dinero, casos de uso y trait Store
   storage/    SQLite cifrado, migraciones y copias. Implementa Store
-  desktop/    app de Tauri: ventana, comandos, llavero y Touch ID
-ui/           interfaz en React y TypeScript
+  app/        ventana y pantallas con gpui-kit, llavero y Touch ID
 ```
 
 ```mermaid
 flowchart LR
-  ui -- comandos de Tauri --> desktop
-  desktop --> core
-  desktop --> storage
+  app --> core
+  app --> storage
   storage --> core
 ```
 
-- `core` no lee archivos, red, reloj ni base de datos. La fecha de hoy y los datos le llegan como parámetros.
-- `ui` no calcula dinero. Pide los importes ya calculados y los muestra.
-- Los tipos de los comandos se escriben una vez, en `desktop`, y `ts-rs` genera los de TypeScript. Los archivos generados se versionan y `just check` falla si no están al día.
-- `ui` solo usa tres librerías al ejecutarse: `react`, `react-dom` y `@tauri-apps/api`. Los estilos son CSS normal y las gráficas son SVG propio.
+Todo es Rust y corre en un solo proceso. No hay navegador, servidor ni mensajes entre dos lenguajes.
+
+- `core` no lee archivos, red, reloj ni base de datos. La fecha de hoy y los datos le llegan como parámetros. No conoce `gpui`.
+- `app` no calcula dinero. Llama a `core` y muestra el resultado.
+- El trabajo con la base de datos y los archivos se hace en segundo plano. La ventana nunca se queda esperando.
+- Las pantallas usan los componentes de gpui-kit. Solo se crea uno propio si el de la librería no sirve, como la isla.
 - Hay un solo trait, `Store`. No se añade otro hasta que exista una segunda implementación.
 
 ## Librerías
 
 | Para qué | Librería |
 |---|---|
-| App y empaquetado | `tauri` 2 |
-| Interfaz | `react` 19, TypeScript y Vite |
-| Tipos para la interfaz | `ts-rs` |
+| Ventana, componentes y gráficas | `gpui-kit` 1.1, que fija su versión de `gpui` |
 | Base de datos | `rusqlite` 0.43 con SQLCipher |
 | Migraciones | `rusqlite_migration` 2.9 |
 | Fechas | `jiff` |
 | Identificadores | `uuid`, versión 7 |
-| Errores | `thiserror` en las librerías y `anyhow` en `desktop` |
+| Errores | `thiserror` en `core` y `storage`, y `anyhow` en `app` |
 | Registro | `tracing` |
 | Llavero | `keyring` |
 | Touch ID | `robius-authentication`, de `project-robius/robius` |
 
-`rusqlite` se queda en 0.43 porque `rusqlite_migration` 2.9 la exige. Las fechas se guardan como texto ISO.
+`rusqlite` se queda en 0.43 porque `rusqlite_migration` 2.9 la exige. Las fechas se guardan como texto ISO. La versión de `gpui-kit` es exacta y se actualiza en un pull request propio, porque `gpui` aún puede romper compatibilidad entre versiones.
 
 ## Ligereza
 
 Los límites están en [calidad.md](calidad.md#límites-de-peso-y-velocidad). Para cumplirlos:
 
-- La base de datos suma y filtra. La interfaz recibe solo lo que va a enseñar, y las listas largas llegan por páginas.
-- Tras un cambio se vuelve a pedir solo lo afectado.
+- La base de datos suma y filtra. Cada pantalla pide solo lo que va a enseñar, y las listas largas usan la lista virtual de gpui-kit.
+- Tras un cambio se vuelve a dibujar solo lo afectado.
 - Con la app quieta no hay temporizadores ni animaciones.
-- El desenfoque se limita a las piezas de cristal que flotan.
+- Las funciones de gpui-kit que no se usan, como el editor de código o la voz, no se activan.
 - La versión final se compila con optimización entre módulos y sin símbolos de depuración.
-- Se usa el motor web de macOS. No se incluye un navegador dentro de la app.
 
 ## Datos
 
@@ -93,9 +90,9 @@ Touch ID tapa la app. El cifrado protege el archivo. Son dos protecciones distin
 ## Errores y registro
 
 - `core` y `storage` devuelven `Result`. No usan `unwrap`, `expect` ni `panic!`.
-- `desktop` traduce cada error a un mensaje en español que dice qué hacer.
+- `app` traduce cada error a un mensaje en español que dice qué hacer.
 - El registro nunca contiene importes, conceptos, nombres de personas ni claves.
 
 ## Sprint 2
 
-El iPhone reutiliza `core`, `storage` y los componentes de `ui`. Las pantallas se adaptan. Hay dos caminos para sincronizar, iCloud o un servidor propio pequeño, y se decide al empezar ese sprint.
+El iPhone reutiliza `core`, `storage` y los componentes de `app`. Las pantallas se adaptan. El soporte de iPhone de `gpui` es experimental, así que una prueba decide si se usa. La alternativa es hacer las pantallas del iPhone en SwiftUI sobre los mismos `core` y `storage`. Hay dos caminos para sincronizar, iCloud o un servidor propio pequeño, y se decide al empezar ese sprint.

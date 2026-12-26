@@ -1,6 +1,6 @@
 # ADuo: instructions for agents
 
-ADuo is a personal money app for macOS, with a Rust backend on Tauri 2 and a React and TypeScript interface. One person uses it. The repository is **public**.
+ADuo is a personal money app for macOS, written entirely in Rust with gpui-kit. One person uses it. The repository is **public**.
 
 **Current state: planning.** There is no app code yet. Do not implement an issue until the user asks for it.
 
@@ -15,13 +15,13 @@ ADuo is a personal money app for macOS, with a Rust backend on Tauri 2 and a Rea
 ## Rules
 
 1. **Never publish personal data.** No real amounts, bank names, statements, databases, screenshots or keys in code, tests, issues, pull requests or logs. Use invented data.
-2. **Money is integer cents** in the `Money` type. Never a float. Calculate it only in `core`, never in the interface.
+2. **Money is integer cents** in the `Money` type. Never a float. Calculate it only in `core`, never in `app`.
 3. **`core` stays pure.** It does no file, network, clock or database work.
 4. **All writes go through the single write module in `storage`.**
 5. **Never edit a migration that has shipped.** Add a new one.
 6. **Do not add a dependency for a few lines of code.** Record a new dependency in `docs/decisiones.md`.
 7. **Keep it light.** Stay inside the limits in `docs/calidad.md`. Measure before you add a runtime library.
-8. **Never edit generated TypeScript types.** Change the Rust type and generate them again.
+8. **Never block the window.** Database and file work runs in the background, outside `render`.
 9. **Stay in the scope of the issue.** If you find something else, open an issue.
 
 ## Working on an issue
@@ -44,4 +44,5 @@ A started Infinitary build task counts as that request for its own branch and pu
 ## Tools
 
 - The user installs the code skills by hand. Do not install skills, tools or libraries without a request.
+- Read the installed gpui-kit version's own docs and examples before you use a component. The library changes often and memory of it is unreliable.
 - The plan document is `docs/plan.md`, with its Engram copy under `pstack/app-escritorio/tasks`. Do not create a second one.

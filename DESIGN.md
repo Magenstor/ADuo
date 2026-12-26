@@ -75,6 +75,8 @@ Los cuatro colores de bolsa pasan un validador de daltonismo y contraste sobre `
 El cristal es solo para lo que flota: barra lateral, isla, botones de la cabecera y diálogos. Las tarjetas de datos son opacas.
 Detrás hay una sola luz azul que se desvanece antes del contenido.
 
+**Límite actual:** `gpui` todavía no desenfoca lo que hay detrás de una pieza. Hasta que pueda, el cristal es un color translúcido más opaco, sin desenfoque. El prototipo enseña cómo queda y el propietario lo aprueba. Las láminas muestran el objetivo.
+
 ## Comportamiento
 
 - **Isla:** muestra el disponible. Al pulsarla, o con la tecla `N`, se convierte en el campo de apunte rápido.

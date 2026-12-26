@@ -10,27 +10,32 @@ Qué se decidió, por qué y qué se descartó. Si una decisión cambia, añade 
 
 El sprint 1 es la app de escritorio con todas las funciones. El sprint 2 la lleva a iPhone con los datos sincronizados. Android y web quedan fuera de momento.
 
-## 3. Tauri 2 con React
+## 3. gpui-kit, todo en Rust
 
-**26 de diciembre de 2026.** Rust hace los cálculos, los datos y la seguridad. React y TypeScript dibujan las pantallas. Tauri los une usando el motor web de macOS, sin incluir un navegador.
+**26 de diciembre de 2026.** La app entera se escribe en Rust. [gpui-kit](https://gpui-kit.com) dibuja las pantallas directamente con la tarjeta gráfica, sin navegador. Lo elige el propietario, que quiere la app más ligera y optimizada posible.
+
+**A favor**
+
+- Un solo lenguaje y un solo proceso.
+- Trae los componentes que hacen falta, incluida una gráfica de flujo con interacción, listas virtuales y diálogos.
+- Trae un sistema para manejar la app en las pruebas y skills oficiales para agentes.
+- En [una comparativa de apps mínimas en macOS](https://github.com/HeyVasily/rust-desktop-comparison), de un solo autor, `gpui` ocupa 28 MB de memoria y Tauri 45 MB.
+
+**En contra**
+
+- **No hay cristal con desenfoque dentro de la ventana.** gpui-kit [lo deja en manos de `gpui`](https://github.com/longbridge/gpui-kit/issues/3598), donde hay [una](https://github.com/zed-industries/gpui/pull/999) y [otra](https://github.com/zed-industries/gpui/pull/1020) propuesta abiertas. Mientras no se integren, el cristal es un color translúcido sin desenfoque. No se mantiene una copia propia de `gpui`.
+- **El iPhone es experimental.** Lo dice [el propio `gpui`](https://github.com/zed-industries/gpui). Se prueba pronto, con SwiftUI como alternativa para esas pantallas.
+- **`gpui` cambia a menudo.** Aún no ha llegado a su versión 1.0.
 
 | Opción | Por qué no |
 |---|---|
-| Leptos | Todo en Rust, pero con muy pocos proyectos sobre Tauri y muy dependiente de una persona |
-| Svelte | Genera menos código. Tiene menos librerías y el propietario ya conoce React |
-| Slint | Alternativa si Tauri falla. Usa un lenguaje propio para las pantallas |
-| Dioxus | Su equipo [anunció menos dedicación](https://dioxuslabs.com/blog/joining-cognition) y tiene abierto [un fallo de arranque en iPhone](https://github.com/DioxusLabs/dioxus/issues/5853) |
-| gpui-kit | Más ligero, pero [descartó añadir el efecto cristal](https://github.com/longbridge/gpui-kit/issues/3598) y [su soporte de iPhone es experimental](https://github.com/zed-industries/zed/pull/63068) |
-| egui | Más ligero, pero habría que hacer a mano el cristal del diseño |
+| Tauri con React | La más usada y permite el cristal. Más memoria, dos lenguajes y Node. Es la alternativa si el prototipo falla |
+| Tauri con Leptos | Todo en Rust, pero sigue necesitando el motor web y lo usan muy pocos proyectos |
+| Slint | La más ligera de las comparadas. Usa un lenguaje propio para las pantallas |
+| egui | Habría que hacer a mano casi todo el diseño |
 | SwiftUI | Muy integrado en macOS, pero las pantallas serían en Swift |
 
-El 26 de diciembre, GitHub contaba 9.446 proyectos con las etiquetas `tauri` y `react`, 2.308 con `svelte` y 123 con `leptos`. Es una orientación: cada autor pone sus etiquetas.
-
-Tauri no es la opción que menos memoria usa. En [una comparativa de apps mínimas en macOS](https://github.com/HeyVasily/rust-desktop-comparison), de un solo autor, Slint ocupa 16 MB, gpui 28 MB, egui 31 MB y Tauri 45 MB.
-
-**Coste aceptado:** algo más de memoria, dos lenguajes y herramientas de Node para desarrollar. Los tipos se generan desde Rust con `ts-rs` para que los dos lados no se separen.
-
-**Riesgos:** la interfaz y la lógica se hablan por mensajes y [el teclado de iPhone tiene un fallo abierto](https://github.com/tauri-apps/tauri/issues/9907). Un prototipo confirma o tumba esta decisión antes de construir.
+Un prototipo confirma o tumba esta decisión antes de construir.
 
 ## 4. SQLite con `rusqlite`
 
@@ -70,4 +75,4 @@ Las de la web se han borrado. Las nuevas se crean cuando existe lo que comprueba
 
 ## 12. La app tiene que ser ligera
 
-**26 de diciembre de 2026.** El propietario pide una aplicación «lo mas optimizada y liviana posible». Hay límites de peso, memoria y velocidad en [calidad.md](calidad.md#límites-de-peso-y-velocidad), y la interfaz usa solo tres librerías al ejecutarse. No se añaden librerías de estilos, componentes, gráficas, navegación ni estado sin una medida que lo justifique.
+**26 de diciembre de 2026.** El propietario pide una aplicación «lo mas optimizada y liviana posible». Hay límites de peso, memoria y velocidad en [calidad.md](calidad.md#límites-de-peso-y-velocidad). No se añade una librería para algo que `gpui-kit` ya trae, y sus funciones opcionales quedan apagadas si no se usan.
