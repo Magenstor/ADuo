@@ -19,7 +19,7 @@ Un gancho `pre-push` ejecuta `just check`.
 
 `rustfmt`, `clippy`, `typos`, `cargo-deny`, `cargo-nextest`, `proptest`, `insta` y `just`.
 
-Más adelante, si hacen falta: `cargo-mutants` cuando existan las reglas del dinero, `cargo-llvm-cov` a demanda y `cargo-fuzz` para el lector del extracto.
+Más adelante, si hacen falta: `cargo-mutants` cuando existan las reglas del dinero y `cargo-llvm-cov` a demanda.
 
 ## Reglas de código
 
@@ -36,9 +36,8 @@ La versión de Rust es exacta en `rust-toolchain.toml` y `Cargo.lock` se version
 
 ## Qué se prueba
 
-- **Reglas del dinero:** pruebas de propiedades. Repartir nunca pierde un céntimo, un traspaso suma cero, importar dos veces no añade nada.
+- **Reglas del dinero:** pruebas de propiedades. Repartir nunca pierde un céntimo y un traspaso suma cero.
 - **Migraciones:** todas en memoria, y además sobre una base antigua guardada por cada versión.
-- **Lector del extracto:** nunca se cae con bytes arbitrarios.
 - **Pantallas:** al menos un recorrido completo por función, en la app real.
 - **Fallos:** primero una prueba que falla y después el arreglo.
 

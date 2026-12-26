@@ -8,7 +8,7 @@ Los motivos de cada elección están en [decisiones.md](decisiones.md).
 ```text
 Cargo.toml  rust-toolchain.toml  clippy.toml  deny.toml  justfile
 crates/
-  core/       reglas del dinero, casos de uso, lectura del extracto y trait Store
+  core/       reglas del dinero, casos de uso y trait Store
   storage/    SQLite cifrado, migraciones y copias. Implementa Store
   contract/   tipos que cruzan entre la interfaz y la app
   ui/         interfaz en Leptos, compilada a WebAssembly
@@ -41,7 +41,6 @@ flowchart LR
 | Identificadores | `uuid`, versión 7 |
 | Errores | `thiserror` en las librerías y `anyhow` en `desktop` |
 | Registro | `tracing` |
-| Extracto `.xls` | `calamine` 0.39 o posterior, sin la función `chrono` |
 | Llavero | `keyring` |
 | Touch ID | `robius-authentication`, de `project-robius/robius` |
 
@@ -49,7 +48,7 @@ flowchart LR
 
 ## Datos
 
-Tablas previstas: `account`, `pot`, `movement`, `category`, `tag`, `movement_tag`, `recurring_charge`, `salary_split`, `person`, `budget`, `category_rule`, `import_batch` y `setting`.
+Tablas previstas: `account`, `pot`, `movement`, `category`, `tag`, `movement_tag`, `recurring_charge`, `salary_split`, `person`, `budget`, `category_rule` y `setting`.
 
 Todas las tablas de datos cumplen estas reglas para poder sincronizar en el sprint 2:
 
@@ -76,7 +75,7 @@ Touch ID tapa la app. El cifrado protege el archivo. Son dos protecciones distin
 
 ## Copias
 
-- Una vez por semana, al abrir la app, y siempre antes de una migración o una importación.
+- Una vez por semana, al abrir la app, y siempre antes de una migración.
 - Se hacen con la API de copia de SQLite y se comprueban con `integrity_check` antes de darlas por buenas.
 - Restaurar guarda primero una copia del estado actual.
 

@@ -49,3 +49,11 @@ Un anillo no dice cuánto queda ni si llegas a fin de mes. El flujo del mes y la
 ## 9. Sin cuenta de pago de Apple en el sprint 1
 
 La app se compila y se usa en el mismo Mac. Para usar la app a diario en un iPhone hará falta el [programa de desarrolladores](https://developer.apple.com/programs/whats-included/), de 99 dólares al año.
+
+## 10. Importar el extracto del banco queda para el futuro
+
+**26 de diciembre de 2026.** Los movimientos se apuntan a mano y cada cuenta se cuadra con el saldo del banco. Las issues de importación se conservan en el hito «Futuro». Cuando se retomen, `calamine` 0.39 o posterior es la candidata para leer el archivo.
+
+## 11. Las skills de verificación se rehacen con la app nueva
+
+Las de la web se han borrado. Las nuevas se crean cuando existe lo que comprueban: la que maneja la app, al tener la primera ventana, y la que comprueba la sincronización, en el sprint 2.

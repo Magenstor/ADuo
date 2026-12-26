@@ -37,8 +37,12 @@ Usa estas palabras en la interfaz, en las issues y en el código.
 - Previsión de saldo a fin de mes.
 - Historial de gasto recurrente y comparación entre meses.
 - Patrimonio total.
-- Importación del extracto del banco en `.xls`, con reglas de categoría.
+- Reglas que ponen la categoría según el concepto.
 - Bloqueo con Touch ID, datos cifrados y copia de seguridad semanal.
+
+## Para el futuro
+
+- Importar el extracto del banco desde un archivo `.xls`, `.xlsx` o `.csv`. No entra en el sprint 1 ni en el 2.
 
 ## Fuera
 
@@ -51,22 +55,22 @@ Usa estas palabras en la interfaz, en las issues y en el código.
 
 ## Reglas del dinero
 
-Las reglas marcadas con **(por confirmar)** son una propuesta que la maqueta ya aplica. La issue «Confirmar las reglas de dinero abiertas» las cierra.
+El propietario aprobó estas reglas el 26 de diciembre de 2026.
 
 1. **Importes.** Son céntimos enteros en euros. Nunca se usan decimales flotantes.
 2. **Saldo.** El saldo de una bolsa se calcula: saldo inicial más sus movimientos. No se guarda.
 3. **Traspaso.** No es gasto ni ingreso. La suma de todas las bolsas no cambia.
 4. **Ajuste.** Tiene su propio tipo y no cuenta como gasto ni como ingreso.
 5. **Cuadre.** Se compara la cuenta entera con el banco. La diferencia se lleva a una bolsa de esa cuenta con un ajuste.
-6. **Gasto compartido (por confirmar).** Solo tu parte cuenta como gasto. La otra parte es una deuda. De la bolsa sale el importe entero.
-7. **Cobro y pago (por confirmar).** Nunca cuentan como ingreso ni como gasto.
+6. **Gasto compartido.** Solo tu parte cuenta como gasto. La otra parte es una deuda. De la bolsa sale el importe entero.
+7. **Cobro y pago.** Nunca cuentan como ingreso ni como gasto.
 8. **Reparto.** La suma de las partes es exactamente el importe. Lo que no se reparte se queda en la bolsa donde entró.
 9. **Cargo fijo.** Registrarlo crea un gasto y avanza la fecha según su frecuencia. Un cargo del día 31 cae el último día de los meses cortos y vuelve al 31 en los largos.
 10. **Un cargo, una vez.** Un cargo se identifica por el cargo y su fecha original. No se puede registrar dos veces.
-11. **Disponible (por confirmar).** Es el saldo de las bolsas marcadas, menos los cargos pendientes de este mes, menos lo apartado para cargos no mensuales.
-12. **Apartado (por confirmar).** Para un cargo cada `N` meses al que le faltan `m`, con `N > 1` y `m >= 1`, se aparta `importe × max(0, N − m) / N`.
+11. **Disponible.** Es el saldo de las bolsas marcadas, menos los cargos pendientes de este mes, menos lo apartado para cargos no mensuales.
+12. **Apartado.** Para un cargo cada `N` meses al que le faltan `m`, con `N > 1` y `m >= 1`, se aparta `importe × max(0, N − m) / N`.
 13. **Previsión.** El saldo seguro resta solo los cargos conocidos. El saldo estimado resta además tu gasto diario habitual.
-14. **Mes (por confirmar).** Empieza el día 1. La alternativa es el día de cobro.
+14. **Mes.** Empieza el día 1.
 15. **Patrimonio.** Es la suma de las bolsas más lo que te deben menos lo que debes.
 
 ### Ejemplos comprobables

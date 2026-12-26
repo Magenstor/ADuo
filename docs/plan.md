@@ -16,12 +16,14 @@ Lo que pidió el propietario, con sus palabras.
 - **S5:** «quedarnos con el diseño número 6», con la gráfica de flujo al principio y sin gráficas circulares
 - **S6:** «Copia de seguridad semanal»
 - **S7:** «No empieces a implementar nada solamente planeamos y creamos las github issues»
+- **S8:** «El tema del extracto xlsx y/o csv lo vamos a dejar como funcionalidad futura, no a implementar»
+- **S9:** «Una vez instalemos las nuevas tecnologias habra que ir implementando estas nuevas skills»
 
 ## Por dónde se empieza
 
 1. El propietario instala las skills de código.
 2. Se integra esta rama en `main`, para que las issues enlacen a los documentos.
-3. Cuatro tareas no esperan a nadie: [#28](https://github.com/Magenstor/ADuo/issues/28) las reglas de dinero, [#29](https://github.com/Magenstor/ADuo/issues/29) el prototipo, [#60](https://github.com/Magenstor/ADuo/issues/60) el extracto de muestra y [#33](https://github.com/Magenstor/ADuo/issues/33) la retirada del servicio antiguo.
+3. El prototipo, [#29](https://github.com/Magenstor/ADuo/issues/29), es la primera tarea técnica. Las reglas de dinero, [#28](https://github.com/Magenstor/ADuo/issues/28), ya están aprobadas. La retirada del servicio antiguo, [#33](https://github.com/Magenstor/ADuo/issues/33), se puede hacer en cualquier momento.
 
 El prototipo es la única tarea que puede cambiar la tecnología. Por eso va antes que el resto del código.
 
@@ -41,6 +43,7 @@ Dejar el proyecto listo para construir con control: decisiones cerradas, riesgos
 | [#31](https://github.com/Magenstor/ADuo/issues/31) | Montar la integración continua | [#30](https://github.com/Magenstor/ADuo/issues/30) |
 | [#32](https://github.com/Magenstor/ADuo/issues/32) | Conectar la interfaz con la lógica mediante comandos tipados | [#30](https://github.com/Magenstor/ADuo/issues/30) |
 | [#33](https://github.com/Magenstor/ADuo/issues/33) | Retirar el servicio en la nube de la web anterior | Nadie |
+| [#80](https://github.com/Magenstor/ADuo/issues/80) | Crear la skill que comprueba la app real | [#32](https://github.com/Magenstor/ADuo/issues/32) |
 
 #### Bloque 1: Dinero y datos ([#21](https://github.com/Magenstor/ADuo/issues/21))
 
@@ -73,7 +76,7 @@ Poder llevar el dinero del día a día: bolsas, gastos, ingresos, traspasos, car
 | Issue | Tarea | Espera a |
 |---|---|---|
 | [#44](https://github.com/Magenstor/ADuo/issues/44) | Guiar la primera vez que se abre la app | [#41](https://github.com/Magenstor/ADuo/issues/41), [#38](https://github.com/Magenstor/ADuo/issues/38) |
-| [#45](https://github.com/Magenstor/ADuo/issues/45) | Gestionar cuentas y bolsas | [#41](https://github.com/Magenstor/ADuo/issues/41), [#38](https://github.com/Magenstor/ADuo/issues/38) |
+| [#45](https://github.com/Magenstor/ADuo/issues/45) | Gestionar cuentas y bolsas | [#41](https://github.com/Magenstor/ADuo/issues/41), [#38](https://github.com/Magenstor/ADuo/issues/38), [#80](https://github.com/Magenstor/ADuo/issues/80) |
 | [#46](https://github.com/Magenstor/ADuo/issues/46) | Cuadrar una cuenta con el banco | [#45](https://github.com/Magenstor/ADuo/issues/45) |
 | [#47](https://github.com/Magenstor/ADuo/issues/47) | Apuntar y editar un gasto | [#45](https://github.com/Magenstor/ADuo/issues/45) |
 | [#48](https://github.com/Magenstor/ADuo/issues/48) | Apuntar escribiendo una frase en la isla | [#47](https://github.com/Magenstor/ADuo/issues/47), [#49](https://github.com/Magenstor/ADuo/issues/49), [#50](https://github.com/Magenstor/ADuo/issues/50) |
@@ -96,16 +99,12 @@ Saber quién debe qué, si llegas a fin de mes y si vas mejor que antes.
 | [#58](https://github.com/Magenstor/ADuo/issues/58) | Comparar meses y ver el gasto recurrente | [#51](https://github.com/Magenstor/ADuo/issues/51), [#42](https://github.com/Magenstor/ADuo/issues/42) |
 | [#59](https://github.com/Magenstor/ADuo/issues/59) | Mostrar la evolución del patrimonio | [#55](https://github.com/Magenstor/ADuo/issues/55), [#58](https://github.com/Magenstor/ADuo/issues/58) |
 
-#### Bloque 5: Importación y seguridad ([#25](https://github.com/Magenstor/ADuo/issues/25))
+#### Bloque 5: Reglas y seguridad ([#25](https://github.com/Magenstor/ADuo/issues/25))
 
-Traer los movimientos del banco sin duplicados y proteger la app.
+Clasificar los gastos sin esfuerzo y proteger la app.
 
 | Issue | Tarea | Espera a |
 |---|---|---|
-| [#60](https://github.com/Magenstor/ADuo/issues/60) | Conseguir un extracto de muestra sin datos personales | Nadie |
-| [#61](https://github.com/Magenstor/ADuo/issues/61) | Leer el extracto del banco | [#60](https://github.com/Magenstor/ADuo/issues/60), [#35](https://github.com/Magenstor/ADuo/issues/35) |
-| [#62](https://github.com/Magenstor/ADuo/issues/62) | Evitar duplicados al importar | [#61](https://github.com/Magenstor/ADuo/issues/61), [#38](https://github.com/Magenstor/ADuo/issues/38) |
-| [#63](https://github.com/Magenstor/ADuo/issues/63) | Revisar y guardar una importación | [#62](https://github.com/Magenstor/ADuo/issues/62), [#64](https://github.com/Magenstor/ADuo/issues/64), [#39](https://github.com/Magenstor/ADuo/issues/39) |
 | [#64](https://github.com/Magenstor/ADuo/issues/64) | Poner categoría automáticamente con reglas | [#47](https://github.com/Magenstor/ADuo/issues/47) |
 | [#65](https://github.com/Magenstor/ADuo/issues/65) | Bloquear la app con Touch ID | [#44](https://github.com/Magenstor/ADuo/issues/44) |
 | [#66](https://github.com/Magenstor/ADuo/issues/66) | Montar la pantalla de ajustes | [#64](https://github.com/Magenstor/ADuo/issues/64), [#39](https://github.com/Magenstor/ADuo/issues/39), [#65](https://github.com/Magenstor/ADuo/issues/65) |
@@ -116,8 +115,8 @@ Comprobar la app entera, instalarla y usarla de verdad antes de pasar al iPhone.
 
 | Issue | Tarea | Espera a |
 |---|---|---|
-| [#67](https://github.com/Magenstor/ADuo/issues/67) | Probar la app entera de forma automática | [#31](https://github.com/Magenstor/ADuo/issues/31), [#54](https://github.com/Magenstor/ADuo/issues/54), [#56](https://github.com/Magenstor/ADuo/issues/56), [#57](https://github.com/Magenstor/ADuo/issues/57), [#59](https://github.com/Magenstor/ADuo/issues/59), [#63](https://github.com/Magenstor/ADuo/issues/63), [#66](https://github.com/Magenstor/ADuo/issues/66), [#46](https://github.com/Magenstor/ADuo/issues/46), [#48](https://github.com/Magenstor/ADuo/issues/48) |
-| [#68](https://github.com/Magenstor/ADuo/issues/68) | Revisar accesibilidad y anchos de ventana | [#54](https://github.com/Magenstor/ADuo/issues/54), [#56](https://github.com/Magenstor/ADuo/issues/56), [#57](https://github.com/Magenstor/ADuo/issues/57), [#59](https://github.com/Magenstor/ADuo/issues/59), [#63](https://github.com/Magenstor/ADuo/issues/63), [#66](https://github.com/Magenstor/ADuo/issues/66) |
+| [#67](https://github.com/Magenstor/ADuo/issues/67) | Probar la app entera de forma automática | [#31](https://github.com/Magenstor/ADuo/issues/31), [#54](https://github.com/Magenstor/ADuo/issues/54), [#56](https://github.com/Magenstor/ADuo/issues/56), [#57](https://github.com/Magenstor/ADuo/issues/57), [#59](https://github.com/Magenstor/ADuo/issues/59), [#66](https://github.com/Magenstor/ADuo/issues/66), [#46](https://github.com/Magenstor/ADuo/issues/46), [#48](https://github.com/Magenstor/ADuo/issues/48) |
+| [#68](https://github.com/Magenstor/ADuo/issues/68) | Revisar accesibilidad y anchos de ventana | [#54](https://github.com/Magenstor/ADuo/issues/54), [#56](https://github.com/Magenstor/ADuo/issues/56), [#57](https://github.com/Magenstor/ADuo/issues/57), [#59](https://github.com/Magenstor/ADuo/issues/59), [#66](https://github.com/Magenstor/ADuo/issues/66) |
 | [#69](https://github.com/Magenstor/ADuo/issues/69) | Empaquetar e instalar la app en el Mac | [#67](https://github.com/Magenstor/ADuo/issues/67) |
 | [#70](https://github.com/Magenstor/ADuo/issues/70) | Usar la app con dinero real durante un mes | [#69](https://github.com/Magenstor/ADuo/issues/69), [#68](https://github.com/Magenstor/ADuo/issues/68) |
 
@@ -132,13 +131,28 @@ Llevar la app al iPhone con los mismos datos que el Mac, también sin conexión.
 | [#71](https://github.com/Magenstor/ADuo/issues/71) | Probar la app en un iPhone | [#30](https://github.com/Magenstor/ADuo/issues/30) |
 | [#72](https://github.com/Magenstor/ADuo/issues/72) | Elegir cómo se sincronizan el Mac y el iPhone | [#70](https://github.com/Magenstor/ADuo/issues/70), [#71](https://github.com/Magenstor/ADuo/issues/71) |
 | [#73](https://github.com/Magenstor/ADuo/issues/73) | Registrar y fusionar cambios entre dispositivos | [#72](https://github.com/Magenstor/ADuo/issues/72) |
-| [#74](https://github.com/Magenstor/ADuo/issues/74) | Enviar los cambios entre el Mac y el iPhone | [#73](https://github.com/Magenstor/ADuo/issues/73) |
+| [#81](https://github.com/Magenstor/ADuo/issues/81) | Crear la skill que comprueba que los dispositivos acaban iguales | [#73](https://github.com/Magenstor/ADuo/issues/73) |
+| [#74](https://github.com/Magenstor/ADuo/issues/74) | Enviar los cambios entre el Mac y el iPhone | [#81](https://github.com/Magenstor/ADuo/issues/81) |
 | [#75](https://github.com/Magenstor/ADuo/issues/75) | Diseñar las pantallas del iPhone | [#71](https://github.com/Magenstor/ADuo/issues/71) |
 | [#76](https://github.com/Magenstor/ADuo/issues/76) | Construir las pantallas del iPhone | [#75](https://github.com/Magenstor/ADuo/issues/75), [#70](https://github.com/Magenstor/ADuo/issues/70) |
 | [#77](https://github.com/Magenstor/ADuo/issues/77) | Proteger los datos en el iPhone | [#76](https://github.com/Magenstor/ADuo/issues/76) |
 | [#78](https://github.com/Magenstor/ADuo/issues/78) | Instalar la app en el iPhone de forma estable | [#77](https://github.com/Magenstor/ADuo/issues/77), [#74](https://github.com/Magenstor/ADuo/issues/74) |
 
+### Futuro: no se construye en estos sprints (S8)
+
+#### Bloque 8: Importar el extracto del banco ([#79](https://github.com/Magenstor/ADuo/issues/79))
+
+Traer los movimientos del banco desde un archivo, sin duplicados. Es una función futura: no se construye en el sprint 1 ni en el 2.
+
+| Issue | Tarea | Espera a |
+|---|---|---|
+| [#60](https://github.com/Magenstor/ADuo/issues/60) | Conseguir un extracto de muestra sin datos personales | Nadie |
+| [#61](https://github.com/Magenstor/ADuo/issues/61) | Leer el extracto del banco | [#60](https://github.com/Magenstor/ADuo/issues/60), [#35](https://github.com/Magenstor/ADuo/issues/35) |
+| [#62](https://github.com/Magenstor/ADuo/issues/62) | Evitar duplicados al importar | [#61](https://github.com/Magenstor/ADuo/issues/61), [#38](https://github.com/Magenstor/ADuo/issues/38) |
+| [#63](https://github.com/Magenstor/ADuo/issues/63) | Revisar y guardar una importación | [#62](https://github.com/Magenstor/ADuo/issues/62), [#64](https://github.com/Magenstor/ADuo/issues/64), [#39](https://github.com/Magenstor/ADuo/issues/39) |
+
 ## Log
 
 - **L1 (26 de diciembre de 2026), petición original:** «1- Empezamos cifrando. 2- No instales nada, empieza a desmontar lo actual, crea los archivos *.MD del proyecto necesarios y CREA todas las github issues que seran las tareas del proyecto, para esto usa todas las skills y/o herramientas que te vengan bien que tenemos instaladas para ello. No empieces a implementar nada solamente planeamos y creamos las github issues.»
 - **L2 (26 de diciembre de 2026):** web retirada, documentos escritos e issues creadas. No hay código de la app.
+- **L3 (26 de diciembre de 2026):** el propietario aprueba las reglas de dinero, pasa la importación al futuro y pide borrar las skills de verificación de la web y rehacerlas para la app nueva.

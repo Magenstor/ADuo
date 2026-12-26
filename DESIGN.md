@@ -18,8 +18,9 @@ Aspecto oscuro de macOS con cristal translúcido. El dinero del mes se ve como u
 | Fijos | [fijos](docs/diseno/fijos.png) | ¿Qué cargos vienen? |
 | Deudas | [deudas](docs/diseno/deudas.png) | ¿Quién me debe y a quién debo? |
 | Evolución | [evolucion](docs/diseno/evolucion.png) | ¿Voy mejor que antes? |
-| Importar | [importar](docs/diseno/importar.png) | ¿Qué va a entrar del banco? |
 | Ajustes | [ajustes](docs/diseno/ajustes.png) | ¿Cómo está configurado? |
+
+La sección «Importar» sale en las láminas, pero es una función futura: la app no la muestra hasta que se construya. Su diseño se conserva en [importar](docs/diseno/importar.png).
 
 Hay además dos estados: el [apunte rápido](docs/diseno/apunte-rapido.png) en la isla y el [diálogo de gasto](docs/diseno/dialogo-gasto.png).
 
@@ -78,7 +79,7 @@ Detrás hay una sola luz azul que se desvanece antes del contenido.
 
 - **Isla:** muestra el disponible. Al pulsarla, o con la tecla `N`, se convierte en el campo de apunte rápido.
 - **Avisos:** salen en la isla, con «Deshacer» cuando se puede.
-- **Teclado:** `N` apunta un gasto, `1` a `9` cambian de sección y `Esc` cierra.
+- **Teclado:** `N` apunta un gasto, `1` a `8` cambian de sección y `Esc` cierra.
 - **Anchos:** funciona desde 1.000 px. Por debajo de 1.240 px la isla baja al borde inferior.
 - **Accesibilidad:** respeta «Reducir movimiento» y «Reducir transparencia», y todo se puede usar con teclado y VoiceOver.
 
