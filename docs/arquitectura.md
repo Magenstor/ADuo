@@ -10,15 +10,13 @@ Cargo.toml  rust-toolchain.toml  clippy.toml  deny.toml  justfile
 crates/
   core/       reglas del dinero, casos de uso y trait Store
   storage/    SQLite cifrado, migraciones y copias. Implementa Store
-  contract/   tipos que cruzan entre la interfaz y la app
-  ui/         interfaz en Leptos, compilada a WebAssembly
   desktop/    app de Tauri: ventana, comandos, llavero y Touch ID
+ui/           interfaz en React y TypeScript
 ```
 
 ```mermaid
 flowchart LR
-  ui --> contract
-  desktop --> contract
+  ui -- comandos de Tauri --> desktop
   desktop --> core
   desktop --> storage
   storage --> core
@@ -26,7 +24,8 @@ flowchart LR
 
 - `core` no lee archivos, red, reloj ni base de datos. La fecha de hoy y los datos le llegan como parámetros.
 - `ui` no calcula dinero. Pide los importes ya calculados y los muestra.
-- `contract` solo tiene tipos con `serde`. No tiene reglas.
+- Los tipos de los comandos se escriben una vez, en `desktop`, y `ts-rs` genera los de TypeScript. Los archivos generados se versionan y `just check` falla si no están al día.
+- `ui` solo usa tres librerías al ejecutarse: `react`, `react-dom` y `@tauri-apps/api`. Los estilos son CSS normal y las gráficas son SVG propio.
 - Hay un solo trait, `Store`. No se añade otro hasta que exista una segunda implementación.
 
 ## Librerías
@@ -34,7 +33,8 @@ flowchart LR
 | Para qué | Librería |
 |---|---|
 | App y empaquetado | `tauri` 2 |
-| Interfaz | `leptos` 0.8 |
+| Interfaz | `react` 19, TypeScript y Vite |
+| Tipos para la interfaz | `ts-rs` |
 | Base de datos | `rusqlite` 0.43 con SQLCipher |
 | Migraciones | `rusqlite_migration` 2.9 |
 | Fechas | `jiff` |
@@ -45,6 +45,17 @@ flowchart LR
 | Touch ID | `robius-authentication`, de `project-robius/robius` |
 
 `rusqlite` se queda en 0.43 porque `rusqlite_migration` 2.9 la exige. Las fechas se guardan como texto ISO.
+
+## Ligereza
+
+Los límites están en [calidad.md](calidad.md#límites-de-peso-y-velocidad). Para cumplirlos:
+
+- La base de datos suma y filtra. La interfaz recibe solo lo que va a enseñar, y las listas largas llegan por páginas.
+- Tras un cambio se vuelve a pedir solo lo afectado.
+- Con la app quieta no hay temporizadores ni animaciones.
+- El desenfoque se limita a las piezas de cristal que flotan.
+- La versión final se compila con optimización entre módulos y sin símbolos de depuración.
+- Se usa el motor web de macOS. No se incluye un navegador dentro de la app.
 
 ## Datos
 
@@ -87,4 +98,4 @@ Touch ID tapa la app. El cifrado protege el archivo. Son dos protecciones distin
 
 ## Sprint 2
 
-El iPhone reutiliza `core`, `storage` y `contract`. Las pantallas se adaptan. Hay dos caminos para sincronizar, iCloud o un servidor propio pequeño, y se decide al empezar ese sprint.
+El iPhone reutiliza `core`, `storage` y los componentes de `ui`. Las pantallas se adaptan. Hay dos caminos para sincronizar, iCloud o un servidor propio pequeño, y se decide al empezar ese sprint.

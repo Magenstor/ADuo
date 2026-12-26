@@ -18,6 +18,7 @@ Lo que pidió el propietario, con sus palabras.
 - **S7:** «No empieces a implementar nada solamente planeamos y creamos las github issues»
 - **S8:** «El tema del extracto xlsx y/o csv lo vamos a dejar como funcionalidad futura, no a implementar»
 - **S9:** «Una vez instalemos las nuevas tecnologias habra que ir implementando estas nuevas skills»
+- **S10:** «rust for backend, tauri + react», y una aplicación «lo mas optimizada y liviana posible»
 
 ## Por dónde se empieza
 
@@ -38,8 +39,8 @@ Dejar el proyecto listo para construir con control: decisiones cerradas, riesgos
 | Issue | Tarea | Espera a |
 |---|---|---|
 | [#28](https://github.com/Magenstor/ADuo/issues/28) | Confirmar las reglas de dinero abiertas | Nadie |
-| [#29](https://github.com/Magenstor/ADuo/issues/29) | Probar Tauri, Leptos y el cifrado con un prototipo de una pantalla | Nadie |
-| [#30](https://github.com/Magenstor/ADuo/issues/30) | Crear el workspace de Rust con sus reglas y órdenes | [#29](https://github.com/Magenstor/ADuo/issues/29) |
+| [#29](https://github.com/Magenstor/ADuo/issues/29) | Probar Tauri, React y el cifrado con un prototipo de una pantalla | Nadie |
+| [#30](https://github.com/Magenstor/ADuo/issues/30) | Crear el proyecto de Rust y React con sus reglas y órdenes | [#29](https://github.com/Magenstor/ADuo/issues/29) |
 | [#31](https://github.com/Magenstor/ADuo/issues/31) | Montar la integración continua | [#30](https://github.com/Magenstor/ADuo/issues/30) |
 | [#32](https://github.com/Magenstor/ADuo/issues/32) | Conectar la interfaz con la lógica mediante comandos tipados | [#30](https://github.com/Magenstor/ADuo/issues/30) |
 | [#33](https://github.com/Magenstor/ADuo/issues/33) | Retirar el servicio en la nube de la web anterior | Nadie |
@@ -156,3 +157,5 @@ Traer los movimientos del banco desde un archivo, sin duplicados. Es una funció
 - **L1 (26 de diciembre de 2026), petición original:** «1- Empezamos cifrando. 2- No instales nada, empieza a desmontar lo actual, crea los archivos *.MD del proyecto necesarios y CREA todas las github issues que seran las tareas del proyecto, para esto usa todas las skills y/o herramientas que te vengan bien que tenemos instaladas para ello. No empieces a implementar nada solamente planeamos y creamos las github issues.»
 - **L2 (26 de diciembre de 2026):** web retirada, documentos escritos e issues creadas. No hay código de la app.
 - **L3 (26 de diciembre de 2026):** el propietario aprueba las reglas de dinero, pasa la importación al futuro y pide borrar las skills de verificación de la web y rehacerlas para la app nueva.
+- **L4 (26 de diciembre de 2026):** «Adelante entonces con dicho stack, rust for backend, tauri + react. La idea era hacer una aplicacion lo mas optimizada y liviana posible.» React sustituye a Leptos y se fijan límites de peso y velocidad.
+- **L5 (26 de diciembre de 2026):** tras comparar lo más usado con Rust y su consumo, el propietario confirma: «Adelante Tauri + React».

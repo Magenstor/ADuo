@@ -1,6 +1,6 @@
 # ADuo: instructions for agents
 
-ADuo is a personal money app for macOS, written in Rust with Tauri 2 and Leptos. One person uses it. The repository is **public**.
+ADuo is a personal money app for macOS, with a Rust backend on Tauri 2 and a React and TypeScript interface. One person uses it. The repository is **public**.
 
 **Current state: planning.** There is no app code yet. Do not implement an issue until the user asks for it.
 
@@ -15,12 +15,14 @@ ADuo is a personal money app for macOS, written in Rust with Tauri 2 and Leptos.
 ## Rules
 
 1. **Never publish personal data.** No real amounts, bank names, statements, databases, screenshots or keys in code, tests, issues, pull requests or logs. Use invented data.
-2. **Money is integer cents** in the `Money` type. Never a float. Calculate it only in `core`.
+2. **Money is integer cents** in the `Money` type. Never a float. Calculate it only in `core`, never in the interface.
 3. **`core` stays pure.** It does no file, network, clock or database work.
 4. **All writes go through the single write module in `storage`.**
 5. **Never edit a migration that has shipped.** Add a new one.
 6. **Do not add a dependency for a few lines of code.** Record a new dependency in `docs/decisiones.md`.
-7. **Stay in the scope of the issue.** If you find something else, open an issue.
+7. **Keep it light.** Stay inside the limits in `docs/calidad.md`. Measure before you add a runtime library.
+8. **Never edit generated TypeScript types.** Change the Rust type and generate them again.
+9. **Stay in the scope of the issue.** If you find something else, open an issue.
 
 ## Working on an issue
 

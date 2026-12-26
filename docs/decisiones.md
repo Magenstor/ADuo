@@ -10,17 +10,27 @@ Qué se decidió, por qué y qué se descartó. Si una decisión cambia, añade 
 
 El sprint 1 es la app de escritorio con todas las funciones. El sprint 2 la lleva a iPhone con los datos sincronizados. Android y web quedan fuera de momento.
 
-## 3. Tauri 2 con Leptos
+## 3. Tauri 2 con React
 
-La interfaz y la lógica se escriben en Rust, y la interfaz se dibuja con HTML y CSS.
+**26 de diciembre de 2026.** Rust hace los cálculos, los datos y la seguridad. React y TypeScript dibujan las pantallas. Tauri los une usando el motor web de macOS, sin incluir un navegador.
 
 | Opción | Por qué no |
 |---|---|
+| Leptos | Todo en Rust, pero con muy pocos proyectos sobre Tauri y muy dependiente de una persona |
+| Svelte | Genera menos código. Tiene menos librerías y el propietario ya conoce React |
 | Slint | Alternativa si Tauri falla. Usa un lenguaje propio para las pantallas |
 | Dioxus | Su equipo [anunció menos dedicación](https://dioxuslabs.com/blog/joining-cognition) y tiene abierto [un fallo de arranque en iPhone](https://github.com/DioxusLabs/dioxus/issues/5853) |
-| gpui-kit | [Hecho para escritorio](https://gpui-kit.com), sin desenfoque dentro de la ventana |
+| gpui-kit | Más ligero, pero [descartó añadir el efecto cristal](https://github.com/longbridge/gpui-kit/issues/3598) y [su soporte de iPhone es experimental](https://github.com/zed-industries/zed/pull/63068) |
+| egui | Más ligero, pero habría que hacer a mano el cristal del diseño |
+| SwiftUI | Muy integrado en macOS, pero las pantallas serían en Swift |
 
-**Riesgos:** la interfaz y la lógica se hablan por mensajes, [el teclado de iPhone tiene un fallo abierto](https://github.com/tauri-apps/tauri/issues/9907) y Leptos depende mucho de una persona. Un prototipo confirma o tumba esta decisión antes de construir.
+El 26 de diciembre, GitHub contaba 9.446 proyectos con las etiquetas `tauri` y `react`, 2.308 con `svelte` y 123 con `leptos`. Es una orientación: cada autor pone sus etiquetas.
+
+Tauri no es la opción que menos memoria usa. En [una comparativa de apps mínimas en macOS](https://github.com/HeyVasily/rust-desktop-comparison), de un solo autor, Slint ocupa 16 MB, gpui 28 MB, egui 31 MB y Tauri 45 MB.
+
+**Coste aceptado:** algo más de memoria, dos lenguajes y herramientas de Node para desarrollar. Los tipos se generan desde Rust con `ts-rs` para que los dos lados no se separen.
+
+**Riesgos:** la interfaz y la lógica se hablan por mensajes y [el teclado de iPhone tiene un fallo abierto](https://github.com/tauri-apps/tauri/issues/9907). Un prototipo confirma o tumba esta decisión antes de construir.
 
 ## 4. SQLite con `rusqlite`
 
@@ -57,3 +67,7 @@ La app se compila y se usa en el mismo Mac. Para usar la app a diario en un iPho
 ## 11. Las skills de verificación se rehacen con la app nueva
 
 Las de la web se han borrado. Las nuevas se crean cuando existe lo que comprueban: la que maneja la app, al tener la primera ventana, y la que comprueba la sincronización, en el sprint 2.
+
+## 12. La app tiene que ser ligera
+
+**26 de diciembre de 2026.** El propietario pide una aplicación «lo mas optimizada y liviana posible». Hay límites de peso, memoria y velocidad en [calidad.md](calidad.md#límites-de-peso-y-velocidad), y la interfaz usa solo tres librerías al ejecutarse. No se añaden librerías de estilos, componentes, gráficas, navegación ni estado sin una medida que lo justifique.
