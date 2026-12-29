@@ -6,7 +6,6 @@ use gpui_kit::{
 
 use crate::{TextStyles as _, tokens::radius};
 
-/// The solid surface that holds data.
 pub fn card(id: impl Into<ElementId>) -> GroupBox {
     GroupBox::new()
         .id(id)

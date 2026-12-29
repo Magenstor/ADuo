@@ -1,5 +1,3 @@
-//! Buttons. Each one is a gpui-kit button, so it keeps its own states and builders.
-
 use gpui_kit::{
     App, ElementId, IntoElement, ParentElement as _, SharedString, Styled as _,
     component::{
@@ -17,19 +15,14 @@ use crate::{
     tokens::{color, radius},
 };
 
-/// The one action a screen or a dialog is for.
 pub fn primary(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Button {
-    regular(id, label)
-        .primary()
-        // The fill alone would hide most of the focus ring, which tints this border.
-        .border_1()
+    with_line_for_the_focus_ring(regular(id, label).primary())
 }
 
 pub fn outline(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Button {
     regular(id, label)
 }
 
-/// Deletes something.
 pub fn danger(id: impl Into<ElementId>, label: impl Into<SharedString>, cx: &App) -> Button {
     regular(id, label)
         .custom(
@@ -42,8 +35,7 @@ pub fn danger(id: impl Into<ElementId>, label: impl Into<SharedString>, cx: &App
         .border_color(color::BUTTON_BORDER)
 }
 
-/// A small action inside a row or a card.
-pub fn quiet(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Button {
+pub fn small(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Button {
     let label = label.into();
     Button::new(id)
         .secondary()
@@ -55,7 +47,6 @@ pub fn quiet(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Button
         .font_semibold()
 }
 
-/// Shows under a button why its action failed.
 pub fn with_error(
     button: Button,
     id: impl Into<ElementId>,
@@ -77,4 +68,8 @@ fn regular(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Button {
         .h(rems(2.375))
         .px_3p5()
         .font_semibold()
+}
+
+fn with_line_for_the_focus_ring(button: Button) -> Button {
+    button.border_1()
 }

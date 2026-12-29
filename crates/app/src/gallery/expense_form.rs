@@ -9,7 +9,6 @@ use gpui_kit::{
 use money::Money;
 use ui::{Field, dialog};
 
-/// The dialog of `docs/diseno/dialogo-gasto.png`. It checks the form and saves nothing.
 pub struct ExpenseForm {
     amount: Entity<InputState>,
     concept: Entity<InputState>,
@@ -74,7 +73,6 @@ impl ExpenseForm {
         }
     }
 
-    /// Leaves the focus on the first mistake.
     fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let amount = self.amount.read(cx).value().parse::<Money>();
         let is_positive = amount.is_ok_and(|amount| amount > Money::default());

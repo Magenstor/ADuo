@@ -1,6 +1,3 @@
-//! A dialog with a short form. gpui-kit keeps the focus inside, closes it with `Esc` and gives the
-//! focus back.
-
 use std::rc::Rc;
 
 use gpui_kit::{
@@ -11,8 +8,6 @@ use gpui_kit::{
 
 use crate::{Field, TextStyles as _, button, tokens::color};
 
-/// Opens `form` on the glass, with a button that submits it and another that cancels.
-///
 /// `submit` runs from the button and from `Enter`. It answers whether the dialog can close, so a
 /// form with a mistake stays open.
 pub fn open(
@@ -58,7 +53,6 @@ pub fn open(
     });
 }
 
-/// Lays out the fields of a dialog in two columns.
 pub fn fields(fields: impl IntoIterator<Item = Field>) -> impl IntoElement {
     div()
         .grid()

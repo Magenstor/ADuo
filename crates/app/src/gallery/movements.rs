@@ -8,22 +8,45 @@ use gpui_kit::{
 };
 use ui::{Row, TextStyles as _};
 
-/// Its name, a detail and its amount.
-type Movement = (&'static str, &'static str, &'static str);
+#[derive(Clone, Copy)]
+struct Movement {
+    title: &'static str,
+    detail: &'static str,
+    amount: &'static str,
+    is_disabled: bool,
+}
+
+const fn movement(title: &'static str, detail: &'static str, amount: &'static str) -> Movement {
+    Movement {
+        title,
+        detail,
+        amount,
+        is_disabled: false,
+    }
+}
 
 const DAYS: [(&str, &[Movement]); 4] = [
-    ("24 de diciembre", &[("Supermercado", "Comida", "−52,30 €")]),
-    ("23 de diciembre", &[("Cena con Ana", "Ocio", "−60,00 €")]),
+    (
+        "24 de diciembre",
+        &[movement("Supermercado", "Comida", "−52,30 €")],
+    ),
+    (
+        "23 de diciembre",
+        &[movement("Cena con Ana", "Ocio", "−60,00 €")],
+    ),
     (
         "22 de diciembre",
         &[
-            ("Gasolina", "Transporte", "−42,00 €"),
-            ("Pendiente de confirmar", "No se puede abrir", "−18,50 €"),
+            movement("Gasolina", "Transporte", "−42,00 €"),
+            Movement {
+                is_disabled: true,
+                ..movement("Pendiente de confirmar", "No se puede abrir", "−18,50 €")
+            },
         ],
     ),
     (
         "20 de diciembre",
-        &[("Extra de Navidad", "Ingreso", "+150,00 €")],
+        &[movement("Extra de Navidad", "Ingreso", "+150,00 €")],
     ),
 ];
 
@@ -51,11 +74,18 @@ impl ListDelegate for Movements {
     }
 
     fn is_item_disabled(&self, ix: IndexPath, _: &App) -> bool {
-        Self::at(ix).is_some_and(|(title, ..)| title == "Pendiente de confirmar")
+        Self::at(ix).is_some_and(|movement| movement.is_disabled)
     }
 
     fn item_accessibility_label(&self, ix: IndexPath, _: &App) -> Option<SharedString> {
-        Self::at(ix).map(|(title, detail, value)| format!("{title}, {detail}, {value}").into())
+        Self::at(ix).map(
+            |Movement {
+                 title,
+                 detail,
+                 amount,
+                 ..
+             }| format!("{title}, {detail}, {amount}").into(),
+        )
     }
 
     fn render_section_header(
@@ -80,10 +110,15 @@ impl ListDelegate for Movements {
         &mut self,
         ix: IndexPath,
         _: &mut Window,
-        cx: &mut Context<ListState<Self>>,
+        _: &mut Context<ListState<Self>>,
     ) -> Option<Row> {
-        let (title, detail, value) = Self::at(ix)?;
-        Some(Row::new(title, title, detail, value).disabled(self.is_item_disabled(ix, cx)))
+        let Movement {
+            title,
+            detail,
+            amount,
+            is_disabled,
+        } = Self::at(ix)?;
+        Some(Row::new(title, title, detail, amount).disabled(is_disabled))
     }
 
     fn set_selected_index(

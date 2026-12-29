@@ -9,7 +9,6 @@ use gpui_kit::{
 
 use crate::TextStyles as _;
 
-/// A column of a [`table`]: words start on the left and amounts end on the right.
 #[derive(Clone)]
 pub struct Column {
     title: SharedString,
@@ -32,7 +31,6 @@ impl Column {
     }
 }
 
-/// Compares a few things. It draws every row, so a long set needs a virtual list instead.
 pub fn table(
     id: impl Into<ElementId>,
     label: impl Into<SharedString>,
@@ -51,7 +49,7 @@ pub fn table(
                 .px_0()
                 .py_3()
                 .when(column.is_amount, |cell| {
-                    cell.text_right().font_medium().tabular()
+                    cell.text_right().font_medium().equal_width_digits()
                 })
                 .child(cell)
         }))

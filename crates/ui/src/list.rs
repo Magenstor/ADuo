@@ -1,7 +1,7 @@
 use gpui_kit::{
     App, ElementId, Entity, Focusable as _, InteractiveElement as _, IntoElement,
-    ParentElement as _, RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Window,
+    ParentElement as _, Pixels, RenderOnce, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Window,
     component::{
         Selectable, StyledExt as _, ThemeStyled as _, h_flex,
         list::{List, ListDelegate, ListItem, ListState},
@@ -17,7 +17,8 @@ use crate::{
     tokens::{color, radius},
 };
 
-/// A card with rows, which the arrow keys walk. It fills its container and scrolls.
+const BORDER: Pixels = px(1.);
+
 pub fn list<D: ListDelegate>(
     state: &Entity<ListState<D>>,
     window: &Window,
@@ -29,17 +30,15 @@ pub fn list<D: ListDelegate>(
         // gpui-kit leaves its list out of the Tab order.
         .track_focus(&focus.tab_stop(true))
         .size_full()
-        // With the border, 8 px.
-        .p(px(7.))
+        .p(radius::LIST_INSET - BORDER)
         .rounded(radius::CARD)
-        .border_1()
+        .border(BORDER)
         .border_color(color::CARD)
         .bg(color::CARD)
         .when(focused, |card| card.focus_ring_style(window, cx))
         .child(List::new(state))
 }
 
-/// What a list shows of one thing: its name, a detail and an amount.
 #[derive(IntoElement)]
 pub struct Row {
     id: ElementId,
@@ -96,7 +95,7 @@ impl RenderOnce for Row {
             .selected(self.selected)
             .disabled(self.disabled)
             .h(rems(3.25))
-            .rounded(radius::ROW)
+            .rounded(radius::CARD - radius::LIST_INSET)
             .when(reacts, |row| row.active(|row| row.bg(color::FILL_PRESSED)))
             .child(
                 h_flex()
@@ -116,7 +115,13 @@ impl RenderOnce for Row {
                                     .child(self.detail),
                             ),
                     )
-                    .child(div().flex_none().font_medium().tabular().child(self.value)),
+                    .child(
+                        div()
+                            .flex_none()
+                            .font_medium()
+                            .equal_width_digits()
+                            .child(self.value),
+                    ),
             )
     }
 }

@@ -1,5 +1,3 @@
-//! Gives the components of gpui-kit the approved look.
-
 use gpui_kit::{
     App,
     component::{Theme, ThemeMode, set_locale},

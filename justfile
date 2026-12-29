@@ -33,7 +33,6 @@ code: layers
 deny:
     cargo deny --locked check
 
-# Rules the compiler cannot see: no gpui in rules or data, strict lints in every model, colors and text sizes only in the tokens
 [private]
 layers:
     #!/bin/sh

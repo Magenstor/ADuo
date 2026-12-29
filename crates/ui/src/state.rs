@@ -1,5 +1,3 @@
-//! What a screen shows when it has nothing to show, or not yet.
-
 use gpui_kit::{
     ElementId, InteractiveElement as _, IntoElement, ParentElement as _, Role, SharedString,
     StatefulInteractiveElement as _, Styled as _, TestSupportExt as _,
@@ -16,7 +14,6 @@ use crate::{
     tokens::{color, radius},
 };
 
-/// Says that there is nothing yet and what to do. Add the button that does it with `content`.
 pub fn empty(title: impl Into<SharedString>, description: impl Into<SharedString>) -> Empty {
     Empty::new().header(
         EmptyHeader::new()
@@ -29,7 +26,6 @@ pub fn empty(title: impl Into<SharedString>, description: impl Into<SharedString
     )
 }
 
-/// Holds the place of rows that are being read. `label` says what is loading.
 pub fn loading(id: impl Into<ElementId>, label: impl Into<SharedString>) -> impl IntoElement {
     let label = label.into();
     let row = || Skeleton::new().h_9().rounded(radius::CONTROL);

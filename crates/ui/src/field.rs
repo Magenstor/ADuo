@@ -21,8 +21,6 @@ use crate::{
 
 type Control = Box<dyn FnOnce(bool, Hsla, &App) -> AnyElement>;
 
-/// A label, its control and what is wrong with it.
-///
 /// The components of gpui-kit only know rest, focus and disabled. The frame around them adds
 /// hover, pressed and error.
 #[derive(IntoElement)]
@@ -178,7 +176,6 @@ fn disabled_text(
         .a11y_disabled(true)
 }
 
-/// Says what is wrong and how to fix it, next to the control it is about.
 pub fn error_message(id: impl Into<ElementId>, error: impl Into<SharedString>) -> impl IntoElement {
     let error = error.into();
     h_flex()

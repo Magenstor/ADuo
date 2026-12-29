@@ -7,8 +7,6 @@ use gpui_kit::{
 
 use crate::tokens::{color, radius};
 
-/// A straight bar with how much of something is done or spent.
-///
 /// Built on the unstyled bar of gpui-kit: the styled one tints the track with the color of the bar,
 /// and the approved track is gray.
 #[derive(IntoElement)]

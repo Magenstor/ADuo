@@ -1,5 +1,3 @@
-//! The approved look: the tokens of `DESIGN.md` and the pieces every screen is built from.
-
 pub mod button;
 mod card;
 pub mod dialog;

@@ -1,7 +1,3 @@
-//! Every piece of `ui` on one page, to look at it while developing. All its data is invented.
-//!
-//! Only debug builds have it. Open it with ⇧⌘P.
-
 mod expense_form;
 mod movements;
 #[cfg(test)]
@@ -94,7 +90,7 @@ impl Gallery {
                     )
                     .child(button::outline("outline", "Bloquear ahora").on_click(|_, _, _| {}))
                     .child(button::danger("danger", "Borrar movimiento", cx).on_click(|_, _, _| {}))
-                    .child(button::quiet("quiet", "Quitar").on_click(|_, _, _| {})),
+                    .child(button::small("small", "Quitar").on_click(|_, _, _| {})),
             )
             .child(
                 row()
@@ -103,7 +99,7 @@ impl Gallery {
                     .child(
                         button::danger("danger-disabled", "Borrar movimiento", cx).disabled(true),
                     )
-                    .child(button::quiet("quiet-disabled", "Quitar").disabled(true)),
+                    .child(button::small("small-disabled", "Quitar").disabled(true)),
             )
             .child(
                 row()

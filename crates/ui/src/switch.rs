@@ -14,8 +14,6 @@ use crate::{TextStyles as _, error_message, tokens::color};
 
 type OnChange = Rc<dyn Fn(&bool, &mut Window, &mut App)>;
 
-/// Turns one thing on or off.
-///
 /// Built on the unstyled switch of gpui-kit: the styled one fixes its size and has no hover,
 /// pressed or error.
 #[derive(IntoElement)]

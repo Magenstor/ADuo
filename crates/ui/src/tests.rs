@@ -30,8 +30,7 @@ fn over(top: Rgba, bottom: Rgba) -> Rgba {
     }
 }
 
-/// The formula of WCAG 2.2.
-fn contrast(text: Rgba, background: Rgba) -> f32 {
+fn wcag_contrast(text: Rgba, background: Rgba) -> f32 {
     let linear = |part: f32| {
         if part <= 0.04045 {
             part / 12.92
@@ -47,25 +46,24 @@ fn contrast(text: Rgba, background: Rgba) -> f32 {
 
 #[test]
 fn contrast_matches_the_known_values_of_wcag() {
-    assert!((contrast(color::INK, color::WINDOW) - 21.).abs() < 0.01);
+    assert!((wcag_contrast(color::INK, color::WINDOW) - 21.).abs() < 0.01);
     let gray = Rgba {
         r: 118. / 255.,
         g: 118. / 255.,
         b: 118. / 255.,
         a: 1.,
     };
-    assert!((contrast(gray, color::INK) - 4.54).abs() < 0.01);
+    assert!((wcag_contrast(gray, color::INK) - 4.54).abs() < 0.01);
 }
 
 #[test]
 fn every_text_reaches_aa_on_every_surface_it_uses() {
-    // The brightest thing that can lie behind a dialog is white text, darkened by the scrim.
-    let glass = over(color::GLASS, over(color::SCRIM, color::INK));
+    let glass_over_white_text = over(color::GLASS, over(color::SCRIM, color::INK));
     let surfaces = [
         ("window", color::WINDOW),
         ("card", color::CARD),
         ("menu", color::MENU),
-        ("glass", glass),
+        ("glass", glass_over_white_text),
     ];
     let mut pairs = Vec::new();
     for (name, surface) in surfaces {
@@ -98,7 +96,7 @@ fn every_text_reaches_aa_on_every_surface_it_uses() {
     }
 
     for (text, ink, name, surface) in pairs {
-        let ratio = contrast(ink, surface);
+        let ratio = wcag_contrast(ink, surface);
         assert!(ratio >= AA, "{text} on {name}: {ratio:.2}");
     }
 }
@@ -155,13 +153,13 @@ const BUTTONS: [(&str, &str, &str, Build); 4] = [
     ("danger", "danger-off", "danger-bad", |id, cx| {
         button::danger(id, "Guardar", cx)
     }),
-    ("quiet", "quiet-off", "quiet-bad", |id, _| {
-        button::quiet(id, "Guardar")
+    ("small", "small-off", "small-bad", |id, _| {
+        button::small(id, "Guardar")
     }),
 ];
 
 const CONTROLS: [&str; 7] = [
-    "primary", "outline", "danger", "quiet", "text", "select", "switch",
+    "primary", "outline", "danger", "small", "text", "select", "switch",
 ];
 
 const ERROR: Option<&str> = Some("Falta algo.");
@@ -276,8 +274,7 @@ impl Screen {
     }
 }
 
-/// Everything painted except the letters: fills, borders and focus rings.
-fn painted(window: &Window) -> String {
+fn painted_shapes(window: &Window) -> String {
     format!("{:?}", window.painted_quads())
 }
 
@@ -288,18 +285,18 @@ async fn every_control_shows_hover_pressed_and_focus(cx: &mut TestAppContext) {
     screen.update(cx, |window, cx| {
         window.pointer_move(away, None, cx);
         window.render_frame(cx);
-        let rest = painted(window);
+        let rest = painted_shapes(window);
 
         for id in CONTROLS {
             let center = window.find(id).bounds().center();
             window.pointer_move(center, None, cx);
             window.render_frame(cx);
-            let hover = painted(window);
+            let hover = painted_shapes(window);
             assert_ne!(hover, rest, "{id} looks the same with the pointer over it");
 
             window.pointer_down(center, MouseButton::Left, cx);
             window.render_frame(cx);
-            let pressed = painted(window);
+            let pressed = painted_shapes(window);
             assert_ne!(pressed, rest, "{id} looks the same when pressed");
             assert_ne!(pressed, hover, "{id} looks the same pressed and hovered");
             window.pointer_move(away, Some(MouseButton::Left), cx);
@@ -317,7 +314,11 @@ async fn every_control_shows_hover_pressed_and_focus(cx: &mut TestAppContext) {
             }
             for id in CONTROLS {
                 if window.find(id).focused() == Some(true) && !reached.contains(&id) {
-                    assert_ne!(painted(window), rest, "{id} looks the same with the focus");
+                    assert_ne!(
+                        painted_shapes(window),
+                        rest,
+                        "{id} looks the same with the focus"
+                    );
                     reached.push(id);
                 }
             }
@@ -382,12 +383,10 @@ async fn the_arrows_walk_the_list_and_skip_disabled_rows(cx: &mut TestAppContext
         })
     };
     screen.update(cx, |window, cx| {
-        let rest = painted(window);
-        // The list is the last piece, so it is the first one backwards.
-        window.press("shift-tab", cx);
-        window.render_frame(cx);
+        let rest = painted_shapes(window);
+        focus_the_last_piece(window, cx);
         assert_ne!(
-            painted(window),
+            painted_shapes(window),
             rest,
             "the list looks the same with the focus"
         );
@@ -401,6 +400,11 @@ async fn the_arrows_walk_the_list_and_skip_disabled_rows(cx: &mut TestAppContext
         window.render_frame(cx);
         assert_eq!(selected(window), [true, false, false]);
     });
+}
+
+fn focus_the_last_piece(window: &mut Window, cx: &mut App) {
+    window.press("shift-tab", cx);
+    window.render_frame(cx);
 }
 
 struct Form {
