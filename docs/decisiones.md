@@ -117,3 +117,19 @@ Las de mantenimiento de pstack, `maintain-verification-skill` y `maintain-formal
 |---|---|
 | Capas `core`, `storage` y `app` | Cada función queda repartida en tres sitios |
 | Un crate con la lógica y otro con las pantallas | Facilita SwiftUI, pero separa cada función en dos y se aparta de la guía |
+
+## 14. Leer y comprobar los importes
+
+**29 de diciembre de 2026.** Un importe escrito a mano se lee bien o se rechaza con un error. Nunca se adivina ni se redondea.
+
+- **La coma** separa siempre los decimales.
+- **Un punto** seguido de tres cifras separa los miles: `1.200` son mil doscientos euros. Seguido de otra cantidad de cifras separa los decimales: `12.5` son doce con cincuenta.
+- **Varios puntos** separan siempre los miles.
+- **Los miles** tienen que estar bien agrupados: `1200.500`, `0.500` y `1.20.300` se rechazan.
+- **Tres decimales o más** son un error. `1,200` se rechaza, porque podría ser un importe con los signos de otro país.
+- **Se pueden sumar** importes con `+`, como `8+4,50`. Un importe puede llevar un `-` delante, pero `10-2` se rechaza: no hay restas.
+
+El crate `money` usa dos librerías:
+
+- `thiserror` da a cada error su tipo y su mensaje. Es la opción aprobada en [arquitectura.md](arquitectura.md) y solo genera código al compilar.
+- `proptest` genera cientos de importes en cada prueba y busca uno que falle. Una tabla de casos solo cubre lo que ya se nos ha ocurrido. Se usa solo en las pruebas y no llega a la app. De sus funciones opcionales solo se activa `std`.
