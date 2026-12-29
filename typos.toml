@@ -1,0 +1,3 @@
+[files]
+# typos only knows English, and these are in Spanish or come from outside.
+extend-exclude = ["docs/", "DESIGN.md", "README.md", ".agents/", ".atl/"]

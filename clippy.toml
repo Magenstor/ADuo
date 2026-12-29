@@ -1,0 +1,8 @@
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+disallowed-types = [
+    { path = "f32", reason = "money is integer cents" },
+    { path = "f64", reason = "money is integer cents" },
+]

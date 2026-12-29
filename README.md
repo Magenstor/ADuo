@@ -19,6 +19,19 @@ Es para una sola persona, guarda los datos en tu Mac y no necesita cuenta ni con
 | [docs/plan.md](docs/plan.md) | En qué orden se construye y qué issue es cada tarea |
 | [AGENTS.md](AGENTS.md) | Cómo trabajan aquí los agentes de IA |
 
+## Preparar el Mac
+
+Hacen falta las Command Line Tools de Apple, [Homebrew](https://brew.sh) y [rustup](https://rustup.rs). No hace falta Xcode.
+
+```sh
+xcode-select --install   # si aún no las tienes
+brew install just cargo-nextest cargo-deny typos-cli
+just setup               # activa la comprobación antes de cada push
+just check               # la primera vez compila todo y tarda unos minutos
+```
+
+`rustup` instala solo la versión de Rust del proyecto. `just` sin nada más enseña todas las órdenes.
+
 ## Entregas
 
 1. **Sprint 1:** aplicación de escritorio para macOS con todas las funciones.
