@@ -61,6 +61,18 @@ impl Movements {
     }
 }
 
+impl Movements {
+    fn row(ix: IndexPath) -> Option<Row> {
+        let Movement {
+            title,
+            detail,
+            amount,
+            is_disabled,
+        } = Self::at(ix)?;
+        Some(Row::new(title, title, detail, amount).disabled(is_disabled))
+    }
+}
+
 impl ListDelegate for Movements {
     type Item = Row;
 
@@ -78,14 +90,7 @@ impl ListDelegate for Movements {
     }
 
     fn item_accessibility_label(&self, ix: IndexPath, _: &App) -> Option<SharedString> {
-        Self::at(ix).map(
-            |Movement {
-                 title,
-                 detail,
-                 amount,
-                 ..
-             }| format!("{title}, {detail}, {amount}").into(),
-        )
+        Self::row(ix).map(|row| row.accessibility_label())
     }
 
     fn render_section_header(
@@ -112,13 +117,7 @@ impl ListDelegate for Movements {
         _: &mut Window,
         _: &mut Context<ListState<Self>>,
     ) -> Option<Row> {
-        let Movement {
-            title,
-            detail,
-            amount,
-            is_disabled,
-        } = Self::at(ix)?;
-        Some(Row::new(title, title, detail, amount).disabled(is_disabled))
+        Self::row(ix)
     }
 
     fn set_selected_index(

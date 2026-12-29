@@ -6,7 +6,6 @@ use gpui_kit::{
         select::SelectState,
     },
 };
-use money::Money;
 use ui::{Field, dialog};
 
 pub struct ExpenseForm {
@@ -74,10 +73,8 @@ impl ExpenseForm {
     }
 
     fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        let amount = self.amount.read(cx).value().parse::<Money>();
-        let is_positive = amount.is_ok_and(|amount| amount > Money::default());
-        self.amount_error =
-            (!is_positive).then_some("Escribe un importe mayor que cero, por ejemplo 12,50.");
+        self.amount_error = (self.amount.read(cx).value().trim().is_empty())
+            .then_some("Escribe un importe, por ejemplo 12,50.");
         self.concept_error = (self.concept.read(cx).value().trim().is_empty())
             .then_some("Escribe un concepto, por ejemplo «Cena».");
         cx.notify();

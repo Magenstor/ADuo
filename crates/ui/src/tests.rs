@@ -1,7 +1,7 @@
 use std::prelude::v1::test;
 
 use gpui_kit::{
-    AnyWindowHandle, App, AppContext as _, Bounds, Context, ElementId, Entity,
+    AnyWindowHandle, App, AppContext as _, Background, Bounds, Context, ElementId, Entity, Hsla,
     InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Render, Rgba,
     Styled as _, TestAppContext, TestSupportExt as _, Window, WindowBounds, WindowOptions,
     component::{
@@ -80,9 +80,6 @@ fn every_text_reaches_aa_on_every_surface_it_uses() {
             pairs.push(("muted on a fill", color::MUTED, name, over(fill, surface)));
             pairs.push(("ink on a fill", color::INK, name, over(fill, surface)));
         }
-        for fill in [color::FILL, color::FILL_PRESSED] {
-            pairs.push(("delete button", color::DANGER, name, over(fill, surface)));
-        }
     }
     for fill in [
         color::FILL_ON_GLASS,
@@ -90,6 +87,11 @@ fn every_text_reaches_aa_on_every_surface_it_uses() {
         color::FILL_ON_GLASS_PRESSED,
     ] {
         pairs.push(("muted in a field", color::MUTED, "glass", fill));
+    }
+    let menu_row = over(color::FILL, color::MENU);
+    pairs.push(("muted", color::MUTED, "a menu row", menu_row));
+    for fill in [color::DANGER_HOVER, color::DANGER_PRESSED] {
+        pairs.push(("danger", color::DANGER, "a delete button", fill));
     }
     for fill in [color::ACCENT, color::ACCENT_HOVER, color::ACCENT_PRESSED] {
         pairs.push(("ink", color::INK, "accent", fill));
@@ -274,6 +276,29 @@ impl Screen {
     }
 }
 
+/// Fill and border of the shapes of one control. It leaves out the focus ring and the caret, which
+/// also change on a click.
+fn surfaces(window: &Window, id: impl Into<ElementId>) -> Vec<(Background, Hsla)> {
+    let scale = window.scale_factor();
+    let control = window.find(id).bounds().scale(scale);
+    let shortest = px(20.).scale(scale);
+    window
+        .painted_quads()
+        .into_iter()
+        .filter(|quad| {
+            quad.bounds.size.height >= shortest
+                && control.contains(&quad.bounds.center())
+                && quad.bounds.size.height <= control.size.height
+        })
+        .map(|quad| (quad.background, quad.border_color))
+        .collect()
+}
+
+fn fills(window: &Window, id: impl Into<ElementId>) -> Vec<Background> {
+    let surfaces = surfaces(window, id);
+    surfaces.into_iter().map(|(fill, _)| fill).collect()
+}
+
 fn painted_shapes(window: &Window) -> String {
     format!("{:?}", window.painted_quads())
 }
@@ -285,20 +310,38 @@ async fn every_control_shows_hover_pressed_and_focus(cx: &mut TestAppContext) {
     screen.update(cx, |window, cx| {
         window.pointer_move(away, None, cx);
         window.render_frame(cx);
-        let rest = painted_shapes(window);
+        let nothing_focused = painted_shapes(window);
 
-        for id in CONTROLS {
-            let center = window.find(id).bounds().center();
+        let row = ElementId::from(format!("list-item-{}", IndexPath::new(0)));
+        for id in CONTROLS.map(ElementId::from).into_iter().chain([row]) {
+            let id = || id.clone();
+            let rest = fills(window, id());
+            let center = window.find(id()).bounds().center();
             window.pointer_move(center, None, cx);
             window.render_frame(cx);
-            let hover = painted_shapes(window);
-            assert_ne!(hover, rest, "{id} looks the same with the pointer over it");
+            let hover = fills(window, id());
+            assert_ne!(
+                hover,
+                rest,
+                "{:?} looks the same with the pointer over it",
+                id()
+            );
 
             window.pointer_down(center, MouseButton::Left, cx);
             window.render_frame(cx);
-            let pressed = painted_shapes(window);
-            assert_ne!(pressed, rest, "{id} looks the same when pressed");
-            assert_ne!(pressed, hover, "{id} looks the same pressed and hovered");
+            let pressed = fills(window, id());
+            assert_ne!(pressed, rest, "{:?} looks the same when pressed", id());
+            assert_ne!(
+                pressed,
+                hover,
+                "{:?} looks the same pressed and hovered",
+                id()
+            );
+            if ["text", "select"].map(ElementId::from).contains(&id()) {
+                // The focus that comes with the click adds shapes of its own.
+                let expected = Hsla::from(color::FILL_PRESSED).into();
+                assert!(pressed.contains(&expected), "{:?} is not pressed", id());
+            }
             window.pointer_move(away, Some(MouseButton::Left), cx);
             window.pointer_up(away, MouseButton::Left, cx);
             window.blur(cx);
@@ -316,7 +359,7 @@ async fn every_control_shows_hover_pressed_and_focus(cx: &mut TestAppContext) {
                 if window.find(id).focused() == Some(true) && !reached.contains(&id) {
                     assert_ne!(
                         painted_shapes(window),
-                        rest,
+                        nothing_focused,
                         "{id} looks the same with the focus"
                     );
                     reached.push(id);
@@ -328,12 +371,26 @@ async fn every_control_shows_hover_pressed_and_focus(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-async fn disabled_controls_say_so_and_errors_are_announced(cx: &mut TestAppContext) {
+async fn disabled_and_wrong_controls_look_and_read_so(cx: &mut TestAppContext) {
     let screen = Screen::open(cx, Pieces::new).await;
     screen.update(cx, |window, _| {
         for id in CONTROLS {
             let off = format!("{id}-off");
-            assert_eq!(window.find(off).disabled(), Some(true), "{id}");
+            assert_eq!(window.find(off.clone()).disabled(), Some(true), "{id}");
+            let only_its_text_dims = ["danger", "small", "select"].contains(&id);
+            assert!(
+                only_its_text_dims || surfaces(window, off) != surfaces(window, id),
+                "{id}"
+            );
+
+            let has_red_border = |id: String| {
+                let red = Hsla::from(color::DANGER);
+                surfaces(window, id)
+                    .iter()
+                    .any(|(_, border)| *border == red)
+            };
+            assert!(has_red_border(format!("{id}-bad")), "{id}");
+            assert!(!has_red_border(id.into()), "{id}");
         }
         for (_, _, bad, _) in BUTTONS {
             assert_eq!(window.find((bad, 0_usize)).label(), ERROR, "{bad}");
@@ -341,6 +398,8 @@ async fn disabled_controls_say_so_and_errors_are_announced(cx: &mut TestAppConte
         for bad in ["text-bad", "select-bad", "switch-bad"] {
             let message = window.find((ElementId::from(bad), "error"));
             assert_eq!(message.label(), ERROR, "{bad}");
+            let control = window.find(bad).label().unwrap_or_default().to_owned();
+            assert!(control.ends_with("Falta algo."), "{control}");
         }
     });
 }
@@ -462,6 +521,12 @@ async fn open_dialog_with_the_keyboard(cx: &mut TestAppContext) -> Screen {
     });
     screen.update(cx, |window, cx| {
         assert!(window.has_active_dialog(cx));
+        window.pointer_down(point(px(5.), px(1000.)), MouseButton::Left, cx);
+        window.pointer_up(point(px(5.), px(1000.)), MouseButton::Left, cx);
+        assert!(
+            window.has_active_dialog(cx),
+            "a click outside loses the text"
+        );
         assert_eq!(window.find("name").focused(), Some(true));
     });
     screen
@@ -509,4 +574,14 @@ async fn the_dialog_closes_only_when_the_form_is_right(cx: &mut TestAppContext) 
             assert!(!window.has_active_dialog(cx), "{submit}");
         });
     }
+}
+
+#[test]
+fn a_disabled_row_reads_as_unavailable() {
+    let row = || Row::new("row", "Cena", "Ocio", "−60,00 €");
+    assert_eq!(row().accessibility_label(), "Cena, Ocio, −60,00 €");
+    assert_eq!(
+        row().disabled(true).accessibility_label(),
+        "Cena, Ocio, −60,00 €, no disponible"
+    );
 }

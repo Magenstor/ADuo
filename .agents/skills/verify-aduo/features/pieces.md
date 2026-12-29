@@ -98,7 +98,7 @@ CMD
 Expected results:
 
 1. **Page.** `new-expense` is focused and the image shows its blue ring.
-2. **Errors.** `amount` is focused when the dialog opens. `amount-error` has the label `Escribe un importe mayor que cero, por ejemplo 12,50.` and `expense-concept-error` has `Escribe un concepto, por ejemplo «Cena».`
+2. **Errors.** `amount` is focused when the dialog opens. `amount-error` has the label `Escribe un importe, por ejemplo 12,50.` and `expense-concept-error` has `Escribe un concepto, por ejemplo «Cena».`
 3. **Focus.** `dialog-submit`, `dialog-cancel` and `amount` are focused, in that order.
 4. **Esc.** After the first one `dialog-submit` has count 1. After the second it has count 0 and `new-expense` is focused.
 5. **Controls.** `text` is focused. `switch` is focused both times. Its `checked` goes from `true` to `false`.

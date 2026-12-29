@@ -25,6 +25,9 @@ pub mod color {
     pub const INCOME: Rgba = solid(0xc7, 0xc7, 0xcc);
     pub const DANGER: Rgba = solid(0xff, 0x6b, 0x6d);
 
+    pub const DANGER_HOVER: Rgba = FILL_ON_GLASS;
+    pub const DANGER_PRESSED: Rgba = FILL_ON_GLASS_PRESSED;
+
     pub const CLEAR: Rgba = translucent(WINDOW, 0.);
     pub const GLASS: Rgba = translucent(solid(38, 38, 40), 0.86);
     pub const GLASS_BORDER: Rgba = translucent(INK, 0.17);

@@ -10,7 +10,6 @@ driver = ["gpui-kit/driver"]
 
 [dependencies]
 gpui-kit.workspace = true
-money.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 ui.workspace = true

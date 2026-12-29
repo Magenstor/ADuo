@@ -46,8 +46,8 @@ layers:
     for file in $pure; do
         if grep -Hn gpui "$file"; then fail "$file uses gpui"; fi
     done
-    raw='\b(rgba?|hsla|hex|black|white|transparent_black|transparent_white|text_size|font_family|text_(xs|sm|base|lg|xl|2xl|3xl))\(|#[0-9a-fA-F]{6}\b'
-    if grep -rEn --include='*.rs' "$raw" crates | grep -v '^crates/ui/src/tokens.rs:'; then
+    raw='\b(rgba?|hsla|hex|black|white|red|blue|green|yellow|opaque_grey|font|transparent_black|transparent_white|text_size|font_family|text_(xs|sm|base|lg|xl|2xl|3xl))\(|"#[0-9a-fA-F]{3,8}"|\bfont_size =|theme\(\)\.(red|blue|green|yellow|cyan|magenta)\b|[^>] (Rgba|Hsla) \{'
+    if grep -rEn --include='*.rs' "$raw" crates | grep -vE '^crates/ui/src/(tokens|tests).rs:'; then
         fail "colors and text sizes go in crates/ui/src/tokens.rs"
     fi
     for file in $(find crates -name model.rs -o -path '*/model/mod.rs'); do

@@ -28,8 +28,8 @@ pub fn danger(id: impl Into<ElementId>, label: impl Into<SharedString>, cx: &App
         .custom(
             ButtonCustomVariant::new(cx)
                 .foreground(color::DANGER.into())
-                .hover(color::FILL.into())
-                .active(color::FILL_PRESSED.into()),
+                .hover(color::DANGER_HOVER.into())
+                .active(color::DANGER_PRESSED.into()),
         )
         .border_1()
         .border_color(color::BUTTON_BORDER)
@@ -57,7 +57,9 @@ pub fn with_error(
     v_flex()
         .items_start()
         .gap_1()
-        .child(button.when(failed, |button| button.border_color(cx.theme().danger)))
+        .child(button.when(failed, |button| {
+            button.border_1().border_color(cx.theme().danger)
+        }))
         .children(error.map(|error| error_message(id, error)))
 }
 

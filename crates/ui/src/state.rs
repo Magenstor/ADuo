@@ -1,12 +1,12 @@
 use gpui_kit::{
-    ElementId, InteractiveElement as _, IntoElement, ParentElement as _, Role, SharedString,
+    ElementId, InteractiveElement as _, IntoElement, ParentElement as _, SharedString,
     StatefulInteractiveElement as _, Styled as _, TestSupportExt as _,
     component::{
         empty::{Empty, EmptyDescription, EmptyHeader, EmptyTitle},
+        live_region::LiveRegion,
         skeleton::Skeleton,
         v_flex,
     },
-    div,
 };
 
 use crate::{
@@ -32,10 +32,13 @@ pub fn loading(id: impl Into<ElementId>, label: impl Into<SharedString>) -> impl
     v_flex()
         .id(id)
         .test_support()
-        .role(Role::Status)
         .aria_label(label.clone())
         .w_full()
         .gap_3()
-        .child(div().text_body().text_color(color::MUTED).child(label))
+        .child(
+            LiveRegion::new("message", label)
+                .text_body()
+                .text_color(color::MUTED),
+        )
         .children([row(), row(), row()])
 }

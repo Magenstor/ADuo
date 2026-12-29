@@ -6,7 +6,7 @@ use gpui_kit::{
     div, px,
 };
 
-use crate::{Field, TextStyles as _, button, tokens::color};
+use crate::{Field, button, tokens::color};
 
 /// `submit` runs from the button and from `Enter`. It answers whether the dialog can close, so a
 /// form with a mistake stays open.
@@ -30,7 +30,8 @@ pub fn open(
             .p_7()
             .bg(color::GLASS)
             .border_color(color::GLASS_BORDER)
-            .title(div().text_section().child(title.clone()))
+            .title(title.clone())
+            .overlay_closable(false)
             .child(form.clone())
             .on_ok(move |_, window, cx| on_enter(window, cx))
             .footer(

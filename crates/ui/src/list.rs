@@ -66,6 +66,19 @@ impl Row {
         }
     }
 
+    /// What assistive technology reads. gpui-kit asks the delegate for it and does not say when a
+    /// row is disabled.
+    pub fn accessibility_label(&self) -> SharedString {
+        let Self {
+            title,
+            detail,
+            value,
+            ..
+        } = self;
+        let state = if self.disabled { ", no disponible" } else { "" };
+        format!("{title}, {detail}, {value}{state}").into()
+    }
+
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self

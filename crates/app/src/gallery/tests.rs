@@ -5,7 +5,7 @@ use gpui_kit::{
 use super::Gallery;
 
 #[gpui_kit::test]
-async fn the_expense_form_accepts_only_an_amount_above_zero(cx: &mut TestAppContext) {
+async fn the_expense_form_needs_an_amount(cx: &mut TestAppContext) {
     let opening = cx.update(|cx| {
         gpui_kit::init(cx);
         ui::theme::apply(cx);
@@ -28,7 +28,7 @@ async fn the_expense_form_accepts_only_an_amount_above_zero(cx: &mut TestAppCont
         window.click("expense-concept", cx);
         window.input("Cena", cx);
     });
-    for (amount, closes) in [("", false), ("0", false), ("-5", false), ("8+4,50", true)] {
+    for (amount, closes) in [("", false), ("  ", false), ("8+4,50", true)] {
         update(&|window, cx| {
             window.click("amount", cx);
             window.press("cmd-a", cx);

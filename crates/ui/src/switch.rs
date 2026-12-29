@@ -10,7 +10,7 @@ use gpui_kit::{
     px, rems,
 };
 
-use crate::{TextStyles as _, error_message, tokens::color};
+use crate::{TextStyles as _, error_message, field::spoken_label, tokens::color};
 
 type OnChange = Rc<dyn Fn(&bool, &mut Window, &mut App)>;
 
@@ -105,7 +105,7 @@ impl RenderOnce for Switch {
         let control = base::Switch::new(self.id.clone())
             .checked(self.checked)
             .disabled(self.disabled)
-            .accessibility_label(self.label.clone())
+            .accessibility_label(spoken_label(&self.label, self.error.as_ref()))
             .track_focus(&focus)
             .on_change(move |checked, _, window, cx| on_change(&checked, window, cx))
             .group(group)
