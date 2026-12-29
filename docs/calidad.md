@@ -67,12 +67,27 @@ Una prueba comprueba lo que ve quien usa el código, no cómo está hecho por de
 2. `just check` pasa.
 3. La función se ha usado en la app real y hay una captura o una salida que lo demuestra, con datos inventados.
 4. Los documentos afectados están actualizados.
-5. Una persona ha aprobado el pull request.
+5. Las comprobaciones del pull request están en verde.
+6. El propietario lo ha integrado, si es de los que [esperan su revisión](#integración-automática).
 
 ## Integración continua
 
 | Cuándo | Dónde | Qué |
 |---|---|---|
-| Cada pull request | Linux | formato, `typos` y `cargo-deny` |
-| Cada pull request | macOS | clippy, pruebas y compilación de todo |
+| Cada pull request y cada cambio en `main` | Linux | formato, `typos` y `cargo-deny` |
+| Cada pull request y cada cambio en `main` | macOS | clippy, pruebas y compilación de todo |
 | Cada semana | Linux | `cargo-deny`, porque los avisos aparecen sin cambios de código |
+
+`main` exige los dos trabajos: `Format, spelling and libraries` y `Lint, test and build`. Sus nombres están en la regla «Require CI on main» de GitHub. Si cambian en `.github/workflows/ci.yml`, hay que cambiarlos también allí.
+
+Dependabot propone versiones nuevas una vez al mes, agrupadas. `gpui-kit` va siempre en su propio pull request.
+
+## Integración automática
+
+Un pull request terminado se integra solo cuando pasa los dos trabajos. Estos esperan a que el propietario los mire y los integre:
+
+- pantallas y cambios de diseño;
+- reglas y cálculos de dinero;
+- cifrado, claves, copias de seguridad y migraciones;
+- librerías nuevas o actualizadas;
+- integración continua, reglas del repositorio y `AGENTS.md`.

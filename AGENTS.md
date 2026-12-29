@@ -33,8 +33,18 @@ ADuo is a personal money app for macOS, written entirely in Rust with gpui-kit. 
 4. Run the checks in `docs/calidad.md` and use the feature in the real app.
 5. Write in the pull request what you ran and what you did not check. Close the issue with `Closes #N`.
 
-Once the user asks for an issue, push its branch and open its pull request without asking again. Stop when the next issue depends on one that is not merged. Merging is always the user's decision.
-A started Infinitary build task counts as that request for its own branch and pull request, never for the merge.
+Once the user asks for an issue, push its branch and open its pull request without asking again. Stop when the next issue depends on one that is not merged.
+
+Turn on auto-merge for your own finished pull request with `gh pr merge <number> --auto --squash`, only when its base is `main` and `main` requires the CI checks. Leave these for the user to merge, and say so in the pull request:
+
+- screens and design;
+- money rules and calculations;
+- encryption, keys, backups and migrations;
+- new or updated libraries;
+- CI, repository rules and this file.
+
+If in doubt, leave it for the user. Never merge around a failing or missing check.
+A started Infinitary build task counts as that request for its own branch and pull request, never for a merge that this list leaves to the user.
 
 ## Language
 
