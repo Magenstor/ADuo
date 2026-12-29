@@ -65,7 +65,7 @@ Una prueba comprueba lo que ve quien usa el código, no cómo está hecho por de
 
 1. Cumple todos sus criterios de aceptación.
 2. `just check` pasa.
-3. La función se ha usado en la app real y hay una captura o una salida que lo demuestra, con datos inventados.
+3. La función se ha usado en la app real y hay una captura o una salida que lo demuestra, con datos inventados. La skill [`verify-aduo`](../.agents/skills/verify-aduo/SKILL.md) dice cómo se hace sin tocar los datos reales.
 4. Los documentos afectados están actualizados.
 5. Las comprobaciones del pull request están en verde.
 6. El propietario lo ha integrado, si es de los que [esperan su revisión](#integración-automática).
