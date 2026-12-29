@@ -27,11 +27,15 @@ if grep -q '^[[:space:]]*record' "$out/commands.txt"; then
     swiftc -O -o "$scratch/bin/ffmpeg" "$here/ffmpeg.swift"
 fi
 
-# An empty home has no data and no keychain. The sandbox also closes the real home,
-# whatever path the app asks for.
+# An empty home has no data and no keychain. The sandbox also closes the files of the real
+# home, whatever path the app asks for, and the services that share its preferences and clipboard.
+# A development build reads its icons from the sources of the libraries, so those stay readable.
 real_home=$(cd ~ && pwd -P)
+libraries=$(cd "${CARGO_HOME:-$HOME/.cargo}/registry/src" && pwd -P)
 sandbox="(version 1)(allow default)
 (deny file-read-data file-write* (subpath \"$real_home\"))
+(deny mach-lookup (global-name-prefix \"com.apple.cfprefsd.\") (global-name-prefix \"com.apple.pasteboard.\"))
+(allow file-read-data (subpath \"$libraries\"))
 (allow file-read-data file-write* (subpath \"$out\"))"
 
 status=0
@@ -53,4 +57,5 @@ answered=$(($(wc -l < "$out/replies.txt")))
 if [ "$status" -eq 142 ]; then echo "FAILED: killed after $LIMIT seconds" >&2; exit 1; fi
 if [ "$status" -ne 0 ]; then echo "FAILED: a command failed or the app crashed (exit $status)" >&2; exit 1; fi
 if [ "$sent" -ne "$answered" ]; then echo "FAILED: $answered replies to $sent commands" >&2; exit 1; fi
+if grep -q 'panicked at' "$out/log.txt"; then echo "FAILED: the app panicked, see the log" >&2; exit 1; fi
 echo "Every command ran and the app has closed. Now compare the replies with what you expected."
