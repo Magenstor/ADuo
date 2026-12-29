@@ -9,11 +9,16 @@ use std::{
 };
 
 use gpui_kit::{
-    AnyWindowHandle, App, AppContext as _, TestAppContext, WeakEntity, Window, test::TestWindowExt,
+    AnyWindowHandle, App, AppContext as _, ElementId, TestAppContext, WeakEntity, Window,
+    test::TestWindowExt,
 };
 
 use super::{model::Expense, store::Store, view::ExampleView};
 use crate::{log::Log, state::AppState};
+
+fn error_id() -> ElementId {
+    (ElementId::from("concept"), "error").into()
+}
 
 struct Screen {
     window: AnyWindowHandle,
@@ -106,7 +111,7 @@ async fn an_error_says_what_to_do_and_trying_again_clears_it(cx: &mut TestAppCon
     cx.run_until_parked();
     screen.update(cx, |window, cx| {
         assert_eq!(
-            window.find("save-error").label(),
+            window.find(error_id()).label(),
             Some("Escribe un concepto, por ejemplo «Cena».")
         );
         assert_eq!(window.find("concept").value(), Some("  "));
@@ -119,12 +124,12 @@ async fn an_error_says_what_to_do_and_trying_again_clears_it(cx: &mut TestAppCon
             window.find("save-status").label(),
             Some("Guardando el gasto…")
         );
-        assert!(window.try_find("save-error").is_none());
+        assert!(window.try_find(error_id()).is_none());
     });
 
     cx.run_until_parked();
     screen.update(cx, |window, _| {
-        assert!(window.try_find("save-error").is_none());
+        assert!(window.try_find(error_id()).is_none());
         assert_eq!(window.find(("expense", 0_usize)).value(), Some("Cena"));
     });
 }

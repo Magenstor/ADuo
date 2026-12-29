@@ -33,7 +33,7 @@ code: layers
 deny:
     cargo deny --locked check
 
-# Rules the compiler cannot see: no gpui in rules or data, strict lints in every model
+# Rules the compiler cannot see: no gpui in rules or data, strict lints in every model, colors and text sizes only in the tokens
 [private]
 layers:
     #!/bin/sh
@@ -47,6 +47,10 @@ layers:
     for file in $pure; do
         if grep -Hn gpui "$file"; then fail "$file uses gpui"; fi
     done
+    raw='\b(rgba?|hsla|hex|black|white|transparent_black|transparent_white|text_size|font_family|text_(xs|sm|base|lg|xl|2xl|3xl))\(|#[0-9a-fA-F]{6}\b'
+    if grep -rEn --include='*.rs' "$raw" crates | grep -v '^crates/ui/src/tokens.rs:'; then
+        fail "colors and text sizes go in crates/ui/src/tokens.rs"
+    fi
     for file in $(find crates -name model.rs -o -path '*/model/mod.rs'); do
         for lint in arithmetic_side_effects disallowed_types float_arithmetic indexing_slicing integer_division_remainder_used; do
             grep -q "clippy::$lint" "$file" || fail "$file does not deny clippy::$lint (copy the list from crates/money/src/lib.rs)"

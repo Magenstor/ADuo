@@ -1,9 +1,10 @@
 //! Opens the window and joins the features.
 
 mod example;
+#[cfg(debug_assertions)]
+mod gallery;
 mod log;
 mod state;
-mod theme;
 
 use std::{sync::Arc, time::Duration};
 
@@ -26,7 +27,9 @@ fn main() {
         .with_assets(gpui_kit::assets::Assets)
         .run(|cx| {
             gpui_kit::init(cx);
-            theme::apply(cx);
+            ui::theme::apply(cx);
+            #[cfg(debug_assertions)]
+            gallery::init(cx);
             let state = cx.new(|_| AppState::new(Arc::new(Store::new(EXAMPLE_DELAY))));
             quit_after_last_window(&state, App::quit, cx);
 

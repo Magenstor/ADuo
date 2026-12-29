@@ -318,8 +318,10 @@ name = "app"
 version = "0.1.0"
 dependencies = [
  "gpui-kit",
+ "money",
  "thiserror 2.0.21",
  "tracing",
+ "ui",
 ]
 
 [[package]]
@@ -7498,6 +7500,13 @@ dependencies = [
  "memoffset",
  "tempfile",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "ui"
+version = "0.1.0"
+dependencies = [
+ "gpui-kit",
 ]
 
 [[package]]

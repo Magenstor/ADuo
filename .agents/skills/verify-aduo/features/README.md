@@ -3,6 +3,7 @@
 What a user can do in the app and how to prove it. Read the file of a feature before you drive it.
 
 - [Example expense](example-expense.md): save an invented expense and see it in the list.
+- [Pieces page](pieces.md): every shared piece of the design, for developers.
 
 ## Every recipe
 

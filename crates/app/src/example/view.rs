@@ -5,19 +5,15 @@ use gpui_kit::{
     Render, Role, StatefulInteractiveElement as _, Styled as _, Subscription, Task,
     TestSupportExt as _, Window,
     component::{
-        ActiveTheme as _, StyledExt as _, TitleBar,
-        alert::Alert,
-        button::{Button, ButtonVariants as _},
-        group_box::{GroupBox, GroupBoxVariants as _},
-        h_flex,
-        input::{Input, InputEvent, InputState},
+        ActiveTheme as _, TitleBar, h_flex,
+        input::{InputEvent, InputState},
         label::Label,
         scroll::ScrollableElement as _,
         v_flex,
     },
     div,
-    prelude::FluentBuilder as _,
 };
+use ui::{Field, TextStyles as _, button, card, card_title, empty, loading};
 
 use super::model::{Expense, ExpenseError};
 use crate::state::{AppState, SaveEvent};
@@ -92,30 +88,13 @@ impl ExampleView {
             "Listo"
         };
         v_flex()
-            .gap_2()
-            .child(Label::new("Concepto"))
-            .child(
-                Input::new(&self.concept)
-                    .id("concept")
-                    .aria_label("Concepto"),
-            )
-            .when_some(self.error, |form, error| {
-                // The alert has its own role. The wrapper only lets the driver find it.
-                form.child(
-                    div()
-                        .id("save-error")
-                        .test_support()
-                        .aria_label(error)
-                        .child(Alert::error("save-error-alert", error)),
-                )
-            })
+            .gap_4()
+            .child(Field::text("concept", "Concepto", &self.concept).error(self.error))
             .child(
                 h_flex()
                     .gap_3()
                     .child(
-                        Button::new("save")
-                            .primary()
-                            .label("Guardar gasto")
+                        button::primary("save", "Guardar gasto")
                             .loading(saving)
                             .on_click(cx.listener(|this, _, _, cx| this.save(cx))),
                     )
@@ -125,7 +104,7 @@ impl ExampleView {
                             .role(Role::Status)
                             .test_support()
                             .aria_label(status)
-                            .text_sm()
+                            .text_note()
                             .text_color(cx.theme().muted_foreground)
                             .child(status),
                     ),
@@ -133,14 +112,13 @@ impl ExampleView {
     }
 
     fn render_expenses(&self) -> impl IntoElement {
-        let list = GroupBox::new().id("expenses").fill();
-        let list = list.title(Label::new("Gastos guardados"));
+        let list = card("expenses").child(card_title("Gastos guardados"));
         match self.expenses.as_deref() {
-            None => list.child(Label::new("Cargando los gastos…").id("expenses-loading")),
-            Some([]) => list.child(
-                Label::new("Todavía no hay gastos. Escribe un concepto y guárdalo.")
-                    .id("expenses-empty"),
-            ),
+            None => list.child(loading("expenses-loading", "Cargando los gastos…")),
+            Some([]) => list.child(div().id("expenses-empty").test_support().child(empty(
+                "Todavía no hay gastos",
+                "Escribe un concepto y guárdalo.",
+            ))),
             // Expenses are only ever added at the end, so the position identifies them.
             Some(expenses) => {
                 list.children(expenses.iter().enumerate().map(|(ix, expense)| {
@@ -157,6 +135,7 @@ impl Render for ExampleView {
             .size_full()
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
+            .text_body()
             .child(TitleBar::new())
             .child(
                 div().flex_1().min_h_0().overflow_y_scrollbar().child(
@@ -165,12 +144,7 @@ impl Render for ExampleView {
                         .max_w_128()
                         .p_8()
                         .gap_6()
-                        .child(
-                            Label::new("Apuntar un gasto")
-                                .id("title")
-                                .text_2xl()
-                                .font_semibold(),
-                        )
+                        .child(Label::new("Apuntar un gasto").id("title").text_title())
                         .child(self.render_form(cx))
                         .child(self.render_expenses()),
                 ),

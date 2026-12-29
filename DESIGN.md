@@ -63,12 +63,26 @@ El ritmo es una regla de tres: gastado ÷ días pasados × días del mes.
 | `--rojo` | `#ff6b6d` | Errores y borrar |
 | `--cristal` | `rgb(38 38 40 / .46)` | Cristal, con desenfoque de 20 px |
 
+Estos valores salen de medir las láminas. El código los tiene en `crates/ui/src/tokens.rs`, el único sitio donde se escriben colores y tamaños.
+
+| Pieza | Normal | Señalado | Pulsado |
+|---|---|---|---|
+| Botón principal y fila elegida | `#0059d1` | `#0a66e0` | `#004cb3` |
+| Campo y botón pequeño | blanco al 9 % | blanco al 12 % | blanco al 5 % |
+| Botón con borde y fila | transparente | blanco al 9 % | blanco al 5 % |
+| Campo dentro de un diálogo | `#323232` | `#393939` | `#2a2a2a` |
+
+- **Borde de los botones:** `#444444`. **Borde del diálogo:** blanco al 17 %. **Menús:** `#262628`, opacos.
+- **Fondo tras un diálogo:** negro al 50 %. Las láminas usan cerca del 28 %, pero con texto blanco detrás el cristal sin desenfoque no llegaría al contraste AA.
+- **Campo con error:** borde `--rojo` y un mensaje debajo, con icono.
+- **Desactivado:** la pieza se atenúa. WCAG no pide contraste mínimo en ese estado.
+
 Los cuatro colores de bolsa pasan un validador de daltonismo y contraste sobre `#1e1e1e`. A partir de la quinta bolsa hay que elegir y validar más colores.
 
 - **Letra:** la del sistema, con cifras de ancho fijo en tablas y gráficas.
-- **Tamaños:** cifra principal 84 px, título 28 px, sección 17 px, texto 15 px, nota 13 px.
+- **Tamaños:** cifra principal 84 px, título 28 px, sección 17 px, texto 15 px, nota 13 px. Los botones y campos usan 14 px, el tamaño de `gpui-kit`.
 - **Espacios:** múltiplos de 4 px.
-- **Radios:** barra lateral 30 px, tarjetas 26 px, diálogos 34 px, botones redondos.
+- **Radios:** barra lateral 30 px, tarjetas 26 px, diálogos 34 px, campos 16 px, filas 18 px, barras 3 px, botones redondos.
 
 ## Cristal
 
