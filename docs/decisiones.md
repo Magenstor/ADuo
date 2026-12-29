@@ -168,3 +168,13 @@ El crate `ledger` usa dos librerías ya aprobadas en [arquitectura.md](arquitect
 - `uuid` da el identificador de cada dato. Crear uno nuevo necesita el reloj, así que llegará con el guardado en [#38](https://github.com/Magenstor/ADuo/issues/38).
 
 De sus funciones opcionales solo se activa `std`. Las dos estaban ya en `Cargo.lock`.
+
+## 18. Esquema y migraciones sin librería
+
+**29 de diciembre de 2026.** Entran con [#37](https://github.com/Magenstor/ADuo/issues/37). `rusqlite_migration`, prevista en [arquitectura.md](arquitectura.md), se descarta: lo que haría falta de ella son unas 15 líneas, y obliga a quedarse en una versión concreta de `rusqlite`. La copia previa y el aviso de una base más nueva habría que escribirlos igual.
+
+- **Las 12 tablas se crean ya**, también las de pantallas que aún no existen. Si una pantalla necesita otra columna, llega con su propia migración.
+- **La base comprueba cada fila**, además de `model.rs`. Un error de programación no puede guardar un dato imposible.
+- **Un límite de presupuesto vale desde un mes** hasta la siguiente fila de su categoría. Así, cambiarlo no altera los meses anteriores.
+- **Un cargo fijo guarda su día aparte** de la próxima fecha. Así, uno del 31 vuelve al 31 después de febrero.
+- **Los índices para ir más rápido** llegan con las consultas de [#38](https://github.com/Magenstor/ADuo/issues/38), cuando se puedan medir. Solo hay índices que impiden duplicados.

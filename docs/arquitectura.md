@@ -77,7 +77,6 @@ Los archivos nacen cuando hacen falta. Si `model.rs` o `store.rs` crecen, se con
 |---|---|
 | Ventana, componentes y gráficas | `gpui-kit` 1.1, que fija su versión de `gpui` |
 | Base de datos | `rusqlite` 0.43 con SQLCipher |
-| Migraciones | `rusqlite_migration` 2.9 |
 | Fechas | `jiff` |
 | Identificadores | `uuid`, versión 7 |
 | Errores | `thiserror` en las reglas y los datos, y `anyhow` en `app` |
@@ -85,7 +84,7 @@ Los archivos nacen cuando hacen falta. Si `model.rs` o `store.rs` crecen, se con
 | Llavero | `keyring` |
 | Touch ID | `robius-authentication`, de `project-robius/robius` |
 
-`rusqlite` se queda en 0.43 porque `rusqlite_migration` 2.9 la exige. Las fechas se guardan como texto ISO. La versión de `gpui-kit` es exacta y se actualiza en un pull request propio, porque `gpui` aún puede romper compatibilidad entre versiones.
+Las fechas se guardan como texto ISO. La versión de `gpui-kit` es exacta y se actualiza en un pull request propio, porque `gpui` aún puede romper compatibilidad entre versiones.
 
 ## Ligereza
 
@@ -99,17 +98,27 @@ Los límites están en [calidad.md](calidad.md#límites-de-peso-y-velocidad). Pa
 
 ## Datos
 
-Tablas previstas: `account`, `pot`, `movement`, `category`, `tag`, `movement_tag`, `recurring_charge`, `salary_split`, `person`, `budget`, `category_rule` y `setting`.
+Tablas: `account`, `pot`, `movement`, `category`, `tag`, `movement_tag`, `recurring_charge`, `salary_split`, `person`, `budget`, `category_rule` y `setting`.
 
 Todas las tablas de datos cumplen estas reglas para poder sincronizar en el sprint 2:
 
 - Identificador UUID versión 7, en texto. Nunca un número autoincremental.
-- `created_at` y `updated_at` en UTC.
+- `created_at` y `updated_at` en UTC, siempre con la forma `2026-12-01T08:00:00.000Z`. Así el orden del texto es el de las fechas.
 - `deleted_at` en vez de borrar la fila.
 - Un traspaso es una sola fila que nombra las dos bolsas. Así nunca puede quedar a medias.
 - Los saldos no se guardan.
 - Toda escritura pasa por la única función de escritura de `storage`, que abre la transacción y permite deshacer. Cada funcionalidad le da sus consultas.
 - Las migraciones están todas en `storage`, porque su orden es único.
+
+La base rechaza una fila imposible, como un traspaso sin destino o un cargo registrado dos veces. Las reglas que dependen de varias filas, como no repetir el nombre de una bolsa, son de cada funcionalidad.
+
+### Migraciones
+
+- Cada una es un archivo de `crates/storage/migrations/`. La versión de una base es cuántas tiene aplicadas.
+- Se aplican al abrir. Las que faltan van juntas en una transacción: o entran todas o no cambia nada.
+- Antes se guarda una copia comprobada al lado de la base, por ejemplo `aduo.db.v1`, con la misma clave. Si la copia falla, no se migra.
+- `crates/storage/fixtures/` guarda una base inventada de cada versión. Al añadir una migración se añade la suya con la prueba `save_a_fixture`. Si alguien cambia las tablas de una migración ya publicada, las pruebas fallan.
+- Para cambiar una regla de una tabla se crea otra tabla, se copian las filas y se sustituye. Antes de confirmar se comprueba que ninguna fila apunta a algo que ya no existe.
 
 No se construye todavía el registro de cambios, el servidor ni la fusión de datos. Una migración futura puede crear el registro a partir de las filas existentes.
 
@@ -136,6 +145,7 @@ El código son 14 grupos de 4 letras y números, sin I, L, O ni U para no confun
 | El llavero no responde | Error propio. No crea ni toca nada |
 | La clave no abre el archivo | Error propio. Se puede probar con un código |
 | Solo falla parte del archivo, o está cortado o vacío | Error de archivo dañado |
+| Los datos son de una versión más nueva de la app | Error propio. No toca nada |
 
 La clave del llavero solo se cambia por la de un código cuando ese código ya ha abierto los datos. Cuando no se puede leer ninguna página, el error es el de clave incorrecta, porque desde fuera no se distinguen. Pasa con un archivo que no es de ADuo, si se dañan los 16 primeros bytes, o si se daña la única página de una base que aún no tiene tablas.
 
