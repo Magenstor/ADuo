@@ -65,7 +65,7 @@ CMD
 Expected results:
 
 1. **Start.** `save-status` has the label `Listo`. `expenses-empty` has count 1. `concept` is focused and empty.
-2. **Error.** Both times, with the field empty and with only spaces, `save-error` has the label `Escribe un concepto, por ejemplo «Cena».`
+2. **Error.** Both times, with the field empty and with only spaces, `save-error` has the label `Escribe un concepto, por ejemplo «Cena».` The first message is still there when the second save runs, so the second line in the log is what proves the second error.
 3. **Saving.** `save-error` has count 0. `save-status` has the label `Guardando el gasto…`. `concept` has the value `Cena fuera`. `expense-0` has count 0.
 4. **Saved.** `save-status` has the label `Listo`. `expense-0` has the value `Cena`, without the text typed later. `expense-1` has count 0, because the app ignores the `enter` pressed during the save.
 5. **Enter.** `expense-0` still has the value `Cena`. `expense-1` has the value `Cena fuera`. `expense-2` has count 0. `save-status` has the label `Listo`.
