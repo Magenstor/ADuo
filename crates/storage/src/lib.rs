@@ -1,1 +1,12 @@
 //! Encrypted SQLite, migrations, the single write function and backups.
+
+mod key;
+mod keychain;
+mod open;
+
+#[cfg(test)]
+mod tests;
+
+pub use key::{CodeError, Key};
+pub use keychain::{KeyStore, Keychain, KeychainUnavailable};
+pub use open::{OpenError, Opening, open, open_with_key, recover};

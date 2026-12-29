@@ -15,6 +15,8 @@ allow = [
     "Unicode-3.0",
     "Zlib",
 ]
+# SQLite and libtomcrypt, inside SQLCipher. Both let anyone do anything with the code.
+exceptions = [{ crate = "sqlcipher-src", allow = ["blessing", "WTFPL"] }]
 
 [bans]
 multiple-versions = "allow"

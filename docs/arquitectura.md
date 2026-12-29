@@ -123,6 +123,24 @@ No se construye todavía el registro de cambios, el servidor ni la fusión de da
 
 **Sin el llavero y sin el código, los datos y las copias se pierden.** No hay otra vía.
 
+El código son 14 grupos de 4 letras y números, sin I, L, O ni U para no confundirlas. Da igual escribirlo en minúsculas, sin guiones o con O en vez de 0. Lleva una comprobación que detecta cualquier carácter mal tecleado y cualquier par cambiado de orden antes de tocar el archivo.
+
+`storage::open` responde una de estas cosas, y la app decide qué pantalla enseñar:
+
+| Qué encuentra | Qué hace |
+|---|---|
+| Ni datos ni clave | Crea la clave, la guarda en el llavero y después crea la base |
+| Clave sin datos | Crea la base con esa clave. Pasa si el primer arranque se cortó a la mitad |
+| Datos y clave | Comprueba la firma de todas las páginas y abre |
+| Datos sin clave | Pide el código. No crea ni toca nada |
+| El llavero no responde | Error propio. No crea ni toca nada |
+| La clave no abre el archivo | Error propio. Se puede probar con un código |
+| Solo falla parte del archivo, o está cortado o vacío | Error de archivo dañado |
+
+La clave del llavero solo se cambia por la de un código cuando ese código ya ha abierto los datos. Cuando no se puede leer ninguna página, el error es el de clave incorrecta, porque desde fuera no se distinguen. Pasa con un archivo que no es de ADuo, si se dañan los 16 primeros bytes, o si se daña la única página de una base que aún no tiene tablas.
+
+Si la app se cierra justo después de crear la base, el siguiente arranque la abre sin más. Por eso la app tiene que apuntar si el código ya se confirmó, y volver a enseñarlo mientras no conste ([#44](https://github.com/Magenstor/ADuo/issues/44)).
+
 Touch ID tapa la app. El cifrado protege el archivo. Son dos protecciones distintas: un programa malicioso que controle tu sesión podría aún leer la memoria de la app o pedir la clave al llavero.
 
 ## Copias
