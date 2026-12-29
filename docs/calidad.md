@@ -7,8 +7,8 @@ Cómo se comprueba un cambio. Las órdenes son el objetivo de las issues de la b
 | Orden | Qué ejecuta | De qué protege |
 |---|---|---|
 | `just fmt` | `cargo fmt --all` | Cambios de formato mezclados |
-| `just quick` | clippy y pruebas de `core` | Errores de dinero mientras editas |
-| `just check` | formato, `typos`, clippy, pruebas y doctests de todo | Subir código roto |
+| `just quick` | clippy y pruebas de un crate, `money` si no se dice otro | Errores de dinero mientras editas |
+| `just check` | formato, `typos`, clippy, pruebas y doctests de todo, y que `model.rs` y `store.rs` no usen `gpui` | Subir código roto |
 | `just deny` | `cargo deny check` | Librerías vulnerables, abandonadas o sin licencia válida |
 | `just e2e` | la app real, manejada con el `driver` de gpui-kit | Pantallas que compilan y no funcionan |
 | `just app` | crea e instala `ADuo.app` | Fallos que solo salen al empaquetar |
@@ -25,20 +25,20 @@ Más adelante, si hacen falta: `cargo-mutants` cuando existan las reglas del din
 
 En todo el proyecto se prohíben `unsafe`, `unwrap`, `expect`, `panic!`, `todo!`, `dbg!` y las conversiones de números que pierden datos.
 
-En `core` se prohíben además:
+En `money` y en cada `model.rs` se prohíben además:
 
 - la suma, resta y multiplicación sin comprobar desbordamiento;
 - los decimales flotantes;
 - la división entera y el resto sin una función que diga qué pasa con el céntimo que sobra;
 - el acceso por índice.
 
-En `app` se prohíbe calcular dinero, abrir la base de datos desde el dibujo de una pantalla e ignorar un error.
+En una pantalla se prohíbe calcular dinero, abrir la base de datos desde el dibujo e ignorar un error.
 
 Las versiones de Rust y `gpui-kit` son exactas, y `Cargo.lock` se versiona. Una versión nueva de una librería espera 7 días antes de aceptarse.
 
 ## Límites de peso y velocidad
 
-Son objetivos iniciales. El prototipo los mide y los confirma o los corrige.
+El prototipo los cumple todos con margen. Sus medidas están en [decisiones.md](decisiones.md#3-gpui-kit-todo-en-rust).
 
 | Qué | Límite |
 |---|---|
@@ -71,6 +71,6 @@ Una prueba comprueba lo que ve quien usa el código, no cómo está hecho por de
 
 | Cuándo | Dónde | Qué |
 |---|---|---|
-| Cada pull request | Linux | formato, `typos`, clippy, pruebas de `core` y `storage`, `cargo-deny` |
-| Al integrar en `main` | macOS | clippy, pruebas y compilación de todo |
+| Cada pull request | Linux | formato, `typos` y `cargo-deny` |
+| Cada pull request | macOS | clippy, pruebas y compilación de todo |
 | Cada semana | Linux | `cargo-deny`, porque los avisos aparecen sin cambios de código |

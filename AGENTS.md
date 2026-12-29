@@ -2,7 +2,7 @@
 
 ADuo is a personal money app for macOS, written entirely in Rust with gpui-kit. One person uses it. The repository is **public**.
 
-**Current state: planning.** There is no app code yet. Do not implement an issue until the user asks for it.
+**Current state: technical base.** gpui-kit passed its prototype (#29). Do not implement an issue until the user asks for it.
 
 ## Read first
 
@@ -15,14 +15,15 @@ ADuo is a personal money app for macOS, written entirely in Rust with gpui-kit. 
 ## Rules
 
 1. **Never publish personal data.** No real amounts, bank names, statements, databases, screenshots or keys in code, tests, issues, pull requests or logs. Use invented data.
-2. **Money is integer cents** in the `Money` type. Never a float. Calculate it only in `core`, never in `app`.
-3. **`core` stays pure.** It does no file, network, clock or database work.
-4. **All writes go through the single write module in `storage`.**
-5. **Never edit a migration that has shipped.** Add a new one.
-6. **Do not add a dependency for a few lines of code.** Record a new dependency in `docs/decisiones.md`.
-7. **Keep it light.** Stay inside the limits in `docs/calidad.md`. Measure before you add a runtime library.
-8. **Never block the window.** Database and file work runs in the background, outside `render`.
-9. **Stay in the scope of the issue.** If you find something else, open an issue.
+2. **Money is integer cents** in the `Money` type. Never a float. Calculate it only in a `model.rs` or in the `money` crate, never in a view.
+3. **Organize by feature.** Rules, queries and screens of one feature live in its own crate. No global `models/`, `views/` or `dialogs/`. Use another feature only through its `lib.rs`.
+4. **`model.rs` stays pure.** No file, network, clock, database or `gpui` work. `store.rs` does not use `gpui` either.
+5. **All writes go through the single write function in `storage`.**
+6. **Never edit a migration that has shipped.** Add a new one.
+7. **Do not add a dependency for a few lines of code.** Record a new dependency in `docs/decisiones.md`.
+8. **Keep it light.** Stay inside the limits in `docs/calidad.md`. Measure before you add a runtime library.
+9. **Never block the window.** Database and file work runs in the background, outside `render`.
+10. **Stay in the scope of the issue.** If you find something else, open an issue.
 
 ## Working on an issue
 

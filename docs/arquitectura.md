@@ -1,32 +1,74 @@
 # Arquitectura
 
-Cómo se organiza el código y cómo se guardan los datos. Es el plan: aún no hay código.
+Cómo se organiza el código y cómo se guardan los datos. Es el plan: solo existe lo que ya tenga su issue cerrada.
 Los motivos de cada elección están en [decisiones.md](decisiones.md).
 
 ## Piezas
 
+El código se organiza por funcionalidad (*vertical slice*), como recomienda la [guía de gpui-kit](https://gpui-kit.com/docs/coding-guides). Cada funcionalidad es un crate con sus reglas, sus consultas y sus pantallas.
+
 ```text
 Cargo.toml  rust-toolchain.toml  clippy.toml  deny.toml  justfile
 crates/
-  core/       reglas del dinero, casos de uso y trait Store
-  storage/    SQLite cifrado, migraciones y copias. Implementa Store
-  app/        ventana y pantallas con gpui-kit, llavero y Touch ID
+  app/         abre la ventana, la navegación y la isla. Junta las funcionalidades
+  summary/     resumen: dinero disponible y flujo del mes
+  ledger/      cuentas, bolsas, movimientos, traspasos y categorías
+  recurring/   cargos fijos
+  budgets/     presupuestos
+  people/      deudas con personas
+  insights/    comparar meses, previsión y patrimonio
+  settings/    copias, código de recuperación y bloqueo con Touch ID
+  ui/          tema, cristal y gráficas que usan varias funcionalidades
+  storage/     SQLite cifrado, migraciones, escritura y copias
+  money/       tipo Money y reparto de céntimos
 ```
 
+Un crate se crea cuando llega su primera issue, nunca vacío por adelantado.
+
 ```mermaid
-flowchart LR
-  app --> core
-  app --> storage
-  storage --> core
+flowchart TD
+  app --> summary & budgets & people & insights & settings
+  summary --> recurring
+  summary & recurring & budgets & people & insights --> ledger
+  ledger --> ui & storage & money
 ```
+
+El dibujo muestra las dependencias principales. Todas las funcionalidades pueden usar `ui`, `storage` y `money`.
 
 Todo es Rust y corre en un solo proceso. No hay navegador, servidor ni mensajes entre dos lenguajes.
 
-- `core` no lee archivos, red, reloj ni base de datos. La fecha de hoy y los datos le llegan como parámetros. No conoce `gpui`.
-- `app` no calcula dinero. Llama a `core` y muestra el resultado.
-- El trabajo con la base de datos y los archivos se hace en segundo plano. La ventana nunca se queda esperando.
-- Las pantallas usan los componentes de gpui-kit. Solo se crea uno propio si el de la librería no sirve, como la isla.
-- Hay un solo trait, `Store`. No se añade otro hasta que exista una segunda implementación.
+### Dentro de una funcionalidad
+
+```text
+crates/ledger/src/
+  lib.rs                  lo único que ven las demás
+  model.rs                reglas. Sin gpui, base de datos, archivos ni reloj
+  store.rs                sus consultas y escrituras. Sin gpui
+  commands.rs             acciones que comparten botones, menús y atajos
+  movements_view.rs       pantalla
+  add_expense_dialog.rs   diálogo
+```
+
+Los archivos nacen cuando hacen falta. Si `model.rs` o `store.rs` crecen, se convierten en una carpeta con el mismo nombre.
+
+### Reglas
+
+- No hay carpetas globales `models/`, `views/` ni `dialogs/`.
+- Una funcionalidad solo usa lo que otra publica en `lib.rs`. Las dependencias no forman círculos y ninguna depende de `app`.
+- Cuentas, bolsas y movimientos van juntos en `ledger` porque un gasto o un traspaso los cambia a la vez.
+- El dinero se calcula en `model.rs`, nunca en una pantalla. La fecha de hoy y los datos llegan como parámetros.
+- `model.rs` y `store.rs` no usan `gpui`. Una comprobación de `just check` lo vigila.
+- Algo pasa a `ui`, `storage` o `money` solo cuando lo usan dos funcionalidades.
+
+### Pantallas
+
+- Cada pantalla es una entidad de gpui dueña de su estado. Lo que no guarda estado es un elemento `RenderOnce`.
+- `render` solo muestra datos. No calcula dinero, no lee la base de datos y no guarda nada.
+- La base de datos es un servicio compartido. Se usa en segundo plano y una respuesta que llega tarde se descarta.
+- Después de guardar, la funcionalidad avisa y las pantallas abiertas vuelven a leer lo suyo.
+- Un botón, un menú y un atajo ejecutan la misma acción.
+- Los colores y medidas salen del tema. No se escriben a mano en una pantalla.
+- Se usan los componentes de gpui-kit. Solo se crea uno propio si el de la librería no sirve, como la isla o la gráfica de flujo.
 
 ## Librerías
 
@@ -37,7 +79,7 @@ Todo es Rust y corre en un solo proceso. No hay navegador, servidor ni mensajes 
 | Migraciones | `rusqlite_migration` 2.9 |
 | Fechas | `jiff` |
 | Identificadores | `uuid`, versión 7 |
-| Errores | `thiserror` en `core` y `storage`, y `anyhow` en `app` |
+| Errores | `thiserror` en las reglas y los datos, y `anyhow` en `app` |
 | Registro | `tracing` |
 | Llavero | `keyring` |
 | Touch ID | `robius-authentication`, de `project-robius/robius` |
@@ -65,7 +107,8 @@ Todas las tablas de datos cumplen estas reglas para poder sincronizar en el spri
 - `deleted_at` en vez de borrar la fila.
 - Un traspaso es una sola fila que nombra las dos bolsas. Así nunca puede quedar a medias.
 - Los saldos no se guardan.
-- Toda escritura pasa por un único módulo de `storage`.
+- Toda escritura pasa por la única función de escritura de `storage`, que abre la transacción y permite deshacer. Cada funcionalidad le da sus consultas.
+- Las migraciones están todas en `storage`, porque su orden es único.
 
 No se construye todavía el registro de cambios, el servidor ni la fusión de datos. Una migración futura puede crear el registro a partir de las filas existentes.
 
@@ -89,10 +132,10 @@ Touch ID tapa la app. El cifrado protege el archivo. Son dos protecciones distin
 
 ## Errores y registro
 
-- `core` y `storage` devuelven `Result`. No usan `unwrap`, `expect` ni `panic!`.
-- `app` traduce cada error a un mensaje en español que dice qué hacer.
+- Las reglas y los datos devuelven `Result`. Nadie usa `unwrap`, `expect` ni `panic!`.
+- La pantalla traduce cada error a un mensaje en español que dice qué hacer.
 - El registro nunca contiene importes, conceptos, nombres de personas ni claves.
 
 ## Sprint 2
 
-El iPhone reutiliza `core`, `storage` y los componentes de `app`. Las pantallas se adaptan. El soporte de iPhone de `gpui` es experimental, así que una prueba decide si se usa. La alternativa es hacer las pantallas del iPhone en SwiftUI sobre los mismos `core` y `storage`. Hay dos caminos para sincronizar, iCloud o un servidor propio pequeño, y se decide al empezar ese sprint.
+El iPhone reutiliza las funcionalidades y adapta sus pantallas. El soporte de iPhone de `gpui` es experimental, así que una prueba decide si se usa. La alternativa es hacer sus pantallas en SwiftUI. En ese caso habría que separar antes `model.rs` y `store.rs` de cada funcionalidad en un crate sin pantallas, y por eso no usan `gpui`. Hay dos caminos para sincronizar, iCloud o un servidor propio pequeño, y se decide al empezar ese sprint.
