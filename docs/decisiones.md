@@ -139,3 +139,13 @@ El crate `money` usa dos librerías:
 **29 de diciembre de 2026.** `tracing` entra con la primera ventana, [#32](https://github.com/Magenstor/ADuo/issues/32). Permite registrar desde cualquier crate sin saber adónde va el registro. `gpui-kit` ya la usaba, así que la app no compila ninguna librería más.
 
 `tracing-subscriber` se descarta. Solo hace falta escribir una línea por evento y dejar fuera los de las librerías, y eso son unas 60 líneas en `crates/app/src/log.rs`. Si algún día hacen falta archivos que rotan o filtros que se cambian al abrir la app, se vuelve a valorar.
+
+## 16. Código de recuperación y librerías del cifrado
+
+**29 de diciembre de 2026.** Entran con [#36](https://github.com/Magenstor/ADuo/issues/36). El propietario elige letras y números en grupos, no palabras.
+
+- **El código** lleva los 256 bits de la clave y 24 de comprobación. Con palabras haría falta una lista de 2.048 y teclear 24.
+- **`rusqlite`** trae SQLCipher y lo compila con el cifrado de macOS, sin OpenSSL. **`keyring`** guarda la clave en el llavero. Las dos estaban previstas en [arquitectura.md](arquitectura.md).
+- **La clave sale de `/dev/urandom`**, el generador seguro del sistema. No hace falta otra librería.
+- **Al abrir se comprueba la firma de cada página.** Así se distingue una clave incorrecta de un archivo dañado, y una página dañada se ve al abrir y no semanas después. No detecta una copia hecha a mano mientras la app escribe: las copias se hacen con la API de SQLite. En un Mac M1, versión final y 50.000 filas inventadas (12,8 MB), abrir tarda 43 ms.
+- **El certificado de firma no hace falta todavía.** Sirve para que macOS no vuelva a preguntar al actualizar la app instalada, así que se crea en [#69](https://github.com/Magenstor/ADuo/issues/69).
