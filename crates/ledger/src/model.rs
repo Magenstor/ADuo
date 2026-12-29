@@ -1,4 +1,3 @@
-//! What a movement can be, and what it does to the money.
 #![deny(
     clippy::arithmetic_side_effects,
     clippy::disallowed_types,
@@ -35,7 +34,6 @@ pub struct CategoryId(pub Uuid);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct TagId(pub Uuid);
 
-/// Why the data of a movement was refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum MovementError {
     #[error("the amount is not above zero")]
@@ -48,7 +46,6 @@ pub enum MovementError {
     ZeroAdjustment,
 }
 
-/// Money above zero. The kind of movement says whether it enters or leaves.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Amount(Money);
 
@@ -66,14 +63,12 @@ impl Amount {
     }
 }
 
-/// A real bank account. Its money is the money of its pots.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Account {
     pub id: AccountId,
     pub name: String,
 }
 
-/// A part of the money of one account, with a purpose.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Pot {
     pub id: PotId,
@@ -83,7 +78,6 @@ pub struct Pot {
     pub initial: Money,
 }
 
-/// A name to note debts under. Not a user.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Person {
     pub id: PersonId,
@@ -128,16 +122,14 @@ pub struct Expense {
     pub cost: Cost,
 }
 
-/// What an expense takes out of its pot, and the part of it that is not yours.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Cost {
     amount: Amount,
-    share: Option<Share>,
+    share: Option<OwedShare>,
 }
 
-/// The part of an expense that another person owes you.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Share {
+pub struct OwedShare {
     pub person: PersonId,
     pub amount: Amount,
 }
@@ -150,8 +142,7 @@ impl Cost {
         }
     }
 
-    /// The share can be the whole amount: then you only lent it.
-    pub fn shared(amount: Amount, share: Share) -> Result<Self, MovementError> {
+    pub fn shared(amount: Amount, share: OwedShare) -> Result<Self, MovementError> {
         if share.amount > amount {
             return Err(MovementError::ShareAboveAmount);
         }
@@ -165,7 +156,7 @@ impl Cost {
         self.amount
     }
 
-    pub const fn share(self) -> Option<Share> {
+    pub const fn share(self) -> Option<OwedShare> {
         self.share
     }
 }
@@ -178,7 +169,6 @@ pub struct Income {
     pub amount: Amount,
 }
 
-/// Money that goes from one pot to a different one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Transfer {
     from: PotId,
@@ -207,7 +197,6 @@ impl Transfer {
     }
 }
 
-/// A correction so that an account matches the bank, or the new value of an investment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Adjustment {
     pot: PotId,
@@ -241,14 +230,11 @@ pub struct Repayment {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Direction {
-    /// They pay you back: it enters the pot.
     Received,
-    /// You pay them back: it leaves the pot.
     Paid,
 }
 
 impl Movement {
-    /// What this movement adds to the balance of one pot, or takes from it.
     pub fn change_to(&self, pot: PotId) -> Result<Money, Overflow> {
         let (changed, change) = match &self.kind {
             MovementKind::Expense(expense) => {
@@ -290,7 +276,6 @@ impl Movement {
         }
     }
 
-    /// The amount of an income. Every other kind of movement is zero.
     pub fn income(&self) -> Money {
         match &self.kind {
             MovementKind::Income(income) => income.amount.money(),
@@ -330,7 +315,6 @@ impl Account {
     }
 }
 
-/// What you spent in a period, both ends included.
 pub fn spending<'a>(
     period: &RangeInclusive<Date>,
     movements: impl IntoIterator<Item = &'a Movement>,
@@ -343,7 +327,6 @@ pub fn spending<'a>(
         })
 }
 
-/// What came in during a period, both ends included.
 pub fn income<'a>(
     period: &RangeInclusive<Date>,
     movements: impl IntoIterator<Item = &'a Movement>,

@@ -69,7 +69,7 @@ fn own_expense(pot: PotId, cents: i64) -> MovementKind {
 }
 
 fn shared_with_ana(cents: i64, part: i64) -> Result<Cost, MovementError> {
-    let share = Share {
+    let share = OwedShare {
         person: ANA,
         amount: amount(part),
     };
@@ -106,7 +106,6 @@ fn repayment(pot: PotId, cents: i64, direction: Direction) -> MovementKind {
     })
 }
 
-/// A movement next to what it has to do, written down from the raw cents.
 #[derive(Clone, Debug)]
 struct Entry {
     movement: Movement,
@@ -115,8 +114,7 @@ struct Entry {
     income: i64,
 }
 
-/// Few days, so that many movements fall on the edge of a balance or a period.
-fn days() -> impl Strategy<Value = Date> {
+fn few_days() -> impl Strategy<Value = Date> {
     (1..=9_i8).prop_map(|day| date(2026, 12, day))
 }
 
@@ -165,7 +163,7 @@ fn entry(most: i64) -> impl Strategy<Value = Entry> {
             (paid, vec![(pot, cents.strict_neg())], 0, 0)
         }),
     ];
-    (days(), effects).prop_map(|(day, (kind, changes, spending, income))| Entry {
+    (few_days(), effects).prop_map(|(day, (kind, changes, spending, income))| Entry {
         movement: on(day, kind),
         changes,
         spending,
@@ -173,14 +171,14 @@ fn entry(most: i64) -> impl Strategy<Value = Entry> {
     })
 }
 
-/// Everyday amounts, far from the limits.
 fn everyday() -> impl Strategy<Value = Vec<Entry>> {
     prop::collection::vec(entry(1_000_000), 0..40)
 }
 
-/// Amounts up to the largest one. Few of them, so that some lists still fit.
+const FEW_ENOUGH_TO_SOMETIMES_FIT: std::ops::Range<usize> = 0..5;
+
 fn huge() -> impl Strategy<Value = Vec<Entry>> {
-    prop::collection::vec(entry(i64::MAX), 0..5)
+    prop::collection::vec(entry(i64::MAX), FEW_ENOUGH_TO_SOMETIMES_FIT)
 }
 
 fn movements(entries: &[Entry]) -> Vec<Movement> {
@@ -206,28 +204,26 @@ fn exact_total(entries: &[Entry], period: &RangeInclusive<Date>, of: fn(&Entry) 
         .sum()
 }
 
-/// In `i128`, to compare it with a sum that may not fit in a `Money`.
-fn cents(money: Result<Money, Overflow>) -> Result<i128, Overflow> {
+fn exact_cents(money: Result<Money, Overflow>) -> Result<i128, Overflow> {
     money.map(|money| money.cents().into())
 }
 
-/// All the money of some pots, once every movement counts.
 fn sum_of_pots(pots: &[Pot], movements: &[Movement]) -> i128 {
     pots.iter()
-        .map(|pot| cents(pot.balance_on(Date::MAX, movements)).unwrap())
+        .map(|pot| exact_cents(pot.balance_on(Date::MAX, movements)).unwrap())
         .sum()
 }
 
 proptest! {
     #[test]
     fn pot_balance_is_the_initial_plus_its_movements(
-        pots in any_pots(), entries in everyday(), day in days(),
+        pots in any_pots(), entries in everyday(), day in few_days(),
     ) {
         let movements = movements(&entries);
 
         for pot in &pots {
             prop_assert_eq!(
-                cents(pot.balance_on(day, &movements)),
+                exact_cents(pot.balance_on(day, &movements)),
                 Ok(exact_balance(pot, day, &entries))
             );
         }
@@ -235,12 +231,12 @@ proptest! {
 
     #[test]
     fn account_balances_add_up_to_all_the_pots(
-        pots in any_pots(), entries in everyday(), day in days(),
+        pots in any_pots(), entries in everyday(), day in few_days(),
     ) {
         let movements = movements(&entries);
 
         let accounts = [PAYROLL, SAVINGS, INVESTMENT]
-            .map(|id| cents(account(id).balance_on(day, &pots, &movements)).unwrap());
+            .map(|id| exact_cents(account(id).balance_on(day, &pots, &movements)).unwrap());
 
         prop_assert_eq!(
             accounts.into_iter().sum::<i128>(),
@@ -250,24 +246,24 @@ proptest! {
 
     #[test]
     fn spending_is_your_part_of_the_expenses_of_the_period(
-        entries in everyday(), first in days(), last in days(),
+        entries in everyday(), first in few_days(), last in few_days(),
     ) {
         let period = first..=last;
 
         prop_assert_eq!(
-            cents(spending(&period, &movements(&entries))),
+            exact_cents(spending(&period, &movements(&entries))),
             Ok(exact_total(&entries, &period, |entry| entry.spending))
         );
     }
 
     #[test]
     fn income_is_the_income_of_the_period(
-        entries in everyday(), first in days(), last in days(),
+        entries in everyday(), first in few_days(), last in few_days(),
     ) {
         let period = first..=last;
 
         prop_assert_eq!(
-            cents(income(&period, &movements(&entries))),
+            exact_cents(income(&period, &movements(&entries))),
             Ok(exact_total(&entries, &period, |entry| entry.income))
         );
     }
@@ -277,14 +273,14 @@ proptest! {
         let movements = movements(&entries);
 
         for pot in &pots {
-            if let Ok(balance) = cents(pot.balance_on(Date::MAX, &movements)) {
+            if let Ok(balance) = exact_cents(pot.balance_on(Date::MAX, &movements)) {
                 prop_assert_eq!(balance, exact_balance(pot, Date::MAX, &entries));
             }
         }
-        if let Ok(spent) = cents(spending(&ALL_DAYS, &movements)) {
+        if let Ok(spent) = exact_cents(spending(&ALL_DAYS, &movements)) {
             prop_assert_eq!(spent, exact_total(&entries, &ALL_DAYS, |entry| entry.spending));
         }
-        if let Ok(earned) = cents(income(&ALL_DAYS, &movements)) {
+        if let Ok(earned) = exact_cents(income(&ALL_DAYS, &movements)) {
             prop_assert_eq!(earned, exact_total(&entries, &ALL_DAYS, |entry| entry.income));
         }
     }
@@ -293,7 +289,7 @@ proptest! {
     fn a_transfer_only_moves_money_between_pots(
         pots in any_pots(),
         entries in everyday(),
-        day in days(),
+        day in few_days(),
         ends in two_pots(),
         moved in 1..=1_000_000_i64,
     ) {
@@ -353,7 +349,7 @@ proptest! {
         pots in any_pots(),
         (entries, shuffled) in everyday()
             .prop_flat_map(|entries| (Just(entries.clone()), Just(entries).prop_shuffle())),
-        day in days(),
+        day in few_days(),
     ) {
         let (movements, shuffled) = (movements(&entries), movements(&shuffled));
 
@@ -374,7 +370,7 @@ fn a_dinner_shared_in_half_is_half_spending_and_half_debt() {
     assert_eq!(dinner.spending(), Ok(Money::from_cents(3_000)));
     assert_eq!(
         cost.share(),
-        Some(Share {
+        Some(OwedShare {
             person: ANA,
             amount: amount(3_000)
         })
@@ -426,7 +422,7 @@ fn checked_data_reads_back_as_it_was_given() {
     assert_eq!(cost.amount(), amount(6_000));
     assert_eq!(
         cost.share(),
-        Some(Share {
+        Some(OwedShare {
             person: ANA,
             amount: amount(2_000)
         })
@@ -477,7 +473,6 @@ fn an_old_movement_changes_the_balance_from_its_own_day() {
 #[test]
 fn a_month_includes_its_first_and_last_day_and_no_other() {
     let december = date(2026, 12, 1)..=date(2026, 12, 31);
-    // Each day has its own digit, so the sum says which ones were counted.
     let days = [
         (date(2026, 11, 30), 1),
         (date(2026, 12, 1), 10),
@@ -488,8 +483,8 @@ fn a_month_includes_its_first_and_last_day_and_no_other() {
     let spent = days.map(|(day, cents)| on(day, own_expense(DAILY, cents)));
     let earned = days.map(|(day, cents)| on(day, earned(DAILY, cents)));
 
-    assert_eq!(spending(&december, &spent), Ok(Money::from_cents(110)));
-    assert_eq!(income(&december, &earned), Ok(Money::from_cents(110)));
+    assert_eq!(spending(&december, &spent), Ok(Money::from_cents(10 + 100)));
+    assert_eq!(income(&december, &earned), Ok(Money::from_cents(10 + 100)));
 }
 
 #[test]
@@ -521,8 +516,6 @@ fn spending_and_income_that_do_not_fit_overflow() {
     assert_eq!(income(&ALL_DAYS, &movements), Err(Overflow));
 }
 
-/// The invented December of the approved design. The rows it cuts off are one sum per category,
-/// and the initial balances are the ones that lead to the pots it shows.
 #[test]
 fn the_december_of_the_design_adds_up() {
     const FOOD: CategoryId = CategoryId(Uuid::from_u128(1));
@@ -532,14 +525,17 @@ fn the_december_of_the_design_adds_up() {
     const MORTGAGE: CategoryId = CategoryId(Uuid::from_u128(5));
 
     let december = date(2026, 12, 1)..=date(2026, 12, 31);
-    let pots = pots([49_180, 400_000, 190_000, 335_000]);
+    let initials_that_lead_to_the_design = [49_180, 400_000, 190_000, 335_000];
+    let pots = pots(initials_that_lead_to_the_design);
     let dinner_with_ana = shared_with_ana(6_000, 3_000).unwrap();
-    let expenses = [
-        (1, HOUSE, MORTGAGE, Cost::own(amount(62_000))),
+    let sums_of_the_rows_the_design_cuts_off = [
         (10, DAILY, FOOD, Cost::own(amount(14_860))),
         (10, DAILY, LEISURE, Cost::own(amount(2_600))),
         (10, DAILY, TRANSPORT, Cost::own(amount(4_200))),
         (10, DAILY, HOME, Cost::own(amount(1_290))),
+    ];
+    let rows_the_design_shows = [
+        (1, HOUSE, MORTGAGE, Cost::own(amount(62_000))),
         (14, DAILY, HOME, Cost::own(amount(4_600))),
         (16, DAILY, FOOD, Cost::own(amount(6_350))),
         (18, DAILY, LEISURE, Cost::own(amount(1_850))),
@@ -548,10 +544,13 @@ fn the_december_of_the_design_adds_up() {
         (22, DAILY, TRANSPORT, Cost::own(amount(4_200))),
         (23, DAILY, LEISURE, dinner_with_ana),
         (24, DAILY, FOOD, Cost::own(amount(5_230))),
-    ]
-    .map(|(day, pot, category, cost)| on(date(2026, 12, day), expense(pot, Some(category), cost)));
-    let movements: Vec<_> = expenses
+    ];
+    let movements: Vec<_> = rows_the_design_shows
         .into_iter()
+        .chain(sums_of_the_rows_the_design_cuts_off)
+        .map(|(day, pot, category, cost)| {
+            on(date(2026, 12, day), expense(pot, Some(category), cost))
+        })
         .chain([
             on(date(2026, 12, 1), earned(DAILY, 200_000)),
             on(date(2026, 12, 1), transfer(DAILY, CUSHION, 20_000)),
