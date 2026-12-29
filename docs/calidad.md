@@ -1,6 +1,6 @@
 # Calidad
 
-Cómo se comprueba un cambio. Las órdenes son el objetivo de las issues de la base técnica: todavía no existen.
+Cómo se comprueba un cambio. `just e2e` y `just app` todavía no existen: llegan con sus issues.
 
 ## Órdenes
 
@@ -13,7 +13,7 @@ Cómo se comprueba un cambio. Las órdenes son el objetivo de las issues de la b
 | `just e2e` | la app real, manejada con el `driver` de gpui-kit | Pantallas que compilan y no funcionan |
 | `just app` | crea e instala `ADuo.app` | Fallos que solo salen al empaquetar |
 
-Un gancho `pre-push` ejecuta `just check`.
+Un gancho `pre-push` ejecuta `just check`. Se activa una vez con `just setup`. `typos` solo entiende inglés, así que no revisa los documentos en español.
 
 ## Herramientas
 
@@ -32,9 +32,11 @@ En `money` y en cada `model.rs` se prohíben además:
 - la división entera y el resto sin una función que diga qué pasa con el céntimo que sobra;
 - el acceso por índice.
 
+Cada `model.rs` empieza con la misma lista `#![deny(...)]` que `crates/money/src/lib.rs`. `just check` falla si falta.
+
 En una pantalla se prohíbe calcular dinero, abrir la base de datos desde el dibujo e ignorar un error.
 
-Las versiones de Rust y `gpui-kit` son exactas, y `Cargo.lock` se versiona. Una versión nueva de una librería espera 7 días antes de aceptarse.
+Las versiones de Rust y `gpui-kit` son exactas, y `Cargo.lock` se versiona. Una versión nueva de una librería espera 7 días antes de aceptarse: lo aplica Cargo con `.cargo/config.toml`.
 
 ## Límites de peso y velocidad
 
