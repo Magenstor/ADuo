@@ -33,7 +33,7 @@ ADuo is a personal money app for macOS, written entirely in Rust with gpui-kit. 
 4. Run the checks in `docs/calidad.md` and use the feature in the real app.
 5. Write in the pull request what you ran and what you did not check. Close the issue with `Closes #N`.
 
-Pushing, opening a pull request and merging need the user's request. Merging is always the user's decision.
+Once the user asks for an issue, push its branch and open its pull request without asking again. Stop when the next issue depends on one that is not merged. Merging is always the user's decision.
 A started Infinitary build task counts as that request for its own branch and pull request, never for the merge.
 
 ## Language
@@ -41,10 +41,12 @@ A started Infinitary build task counts as that request for its own branch and pu
 - Interface text, documents in `docs/` and issues: Spanish, with correct accents.
 - Code, comments, commit messages and this file: English.
 - Commits follow Conventional Commits.
+- Never credit an AI tool in a commit, issue or pull request: no "Generated with" line and no `Co-Authored-By` for an assistant.
 
 ## Tools
 
 - The user installs the code skills by hand. Do not install skills, tools or libraries without a request.
 - Before you write code, read `rust-best-practices` and `gpui-kit` in `.agents/skills/`. Before you change a screen, read `gpui-kit-design-guides` too. If a skill contradicts `DESIGN.md` or `docs/`, this repository wins.
 - Read the installed gpui-kit version's own docs and examples before you use a component. The library changes often and memory of it is unreliable.
+- Development uses pstack. Project skills live in `.agents/skills`, with a relative link in `.claude/skills` so Claude Code finds them. Commit both.
 - The plan document is `docs/plan.md`, with its Engram copy under `pstack/app-escritorio/tasks`. Do not create a second one.
