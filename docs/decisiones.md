@@ -48,12 +48,12 @@ El sprint 1 es la app de escritorio con todas las funciones. El sprint 2 la llev
 
 Compilar desde cero tarda 1 min 18 s en desarrollo y 3 min 37 s en la versión final. Tras un cambio pequeño, 3 s en desarrollo. Bastan las Command Line Tools.
 
-Funcionan: la gráfica de flujo con ratón y teclado, el diálogo, la base de datos cifrada, la copia, la restauración y el llavero. El propietario elige el cristal denso, con un 86 % de opacidad. El 29 de diciembre de 2026 da el prototipo por aceptado, sin anotar un resultado de Touch ID ni de VoiceOver: se comprueban en [#65](https://github.com/Magenstor/ADuo/issues/65) y [#43](https://github.com/Magenstor/ADuo/issues/43).
+Funcionan: la gráfica de flujo con ratón y teclado, el diálogo, la base de datos cifrada, la copia, la restauración y el llavero. El propietario elige el cristal denso, con un 86 % de opacidad. El 29 de diciembre de 2026 da el prototipo por aceptado, con Touch ID probado. VoiceOver queda sin probar, para [#43](https://github.com/Magenstor/ADuo/issues/43).
 
 Cambios respecto al plan:
 
 - **La gráfica de flujo de la librería no sirve tal cual.** Solo reacciona al pasar el ratón y VoiceOver la ve como una sola imagen. Se usa su cálculo de posiciones, la app pinta las cintas y pone un botón real en cada rama. Son unas 200 líneas.
-- **Hace falta un certificado de firma estable.** Sin él, macOS vuelve a pedir permiso para leer la clave cada vez que cambia el ejecutable.
+- **Hace falta un certificado de firma estable.** Sin él, macOS vuelve a pedir permiso para leer la clave cada vez que cambia el ejecutable. Se usa uno propio y gratuito, que el propietario crea en Acceso a Llaveros al llegar a [#36](https://github.com/Magenstor/ADuo/issues/36).
 - **Los elementos propios necesitan `.test_support()`** para que las pruebas los encuentren.
 - **`use gpui_kit::*` tapa la macro `#[test]` de Rust.** En los módulos de pruebas hay que importar `std::prelude::v1::test`.
 
@@ -91,7 +91,15 @@ La app se compila y se usa en el mismo Mac. Para usar la app a diario en un iPho
 
 ## 11. Las skills de verificación se rehacen con la app nueva
 
-Las de la web se han borrado. Las nuevas se crean cuando existe lo que comprueban: la que maneja la app, al tener la primera ventana, y la que comprueba la sincronización, en el sprint 2.
+Las de la web se han borrado. Las nuevas se crean con pstack cuando existe lo que comprueban:
+
+| Skill | Cuándo |
+|---|---|
+| La que maneja la app real, [#80](https://github.com/Magenstor/ADuo/issues/80) | Al tener la primera ventana |
+| La que demuestra que el dinero no pierde céntimos, [#86](https://github.com/Magenstor/ADuo/issues/86) | Al tener el tipo Dinero |
+| La que comprueba la sincronización, [#81](https://github.com/Magenstor/ADuo/issues/81) | Sprint 2 |
+
+Las de mantenimiento de pstack, `maintain-verification-skill` y `maintain-formal-verification-skill`, se pasan al cerrar cada bloque desde que exista la skill que mantienen.
 
 ## 12. La app tiene que ser ligera
 

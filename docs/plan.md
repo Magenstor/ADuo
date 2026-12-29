@@ -53,6 +53,7 @@ Tener las reglas del dinero y el almacenamiento cifrado funcionando y probados, 
 | Issue | Tarea | Espera a |
 |---|---|---|
 | [#34](https://github.com/Magenstor/ADuo/issues/34) | Crear el tipo Dinero y leer importes escritos a mano | [#30](https://github.com/Magenstor/ADuo/issues/30) |
+| [#86](https://github.com/Magenstor/ADuo/issues/86) | Crear la skill que demuestra que el dinero nunca pierde un céntimo | [#34](https://github.com/Magenstor/ADuo/issues/34) |
 | [#35](https://github.com/Magenstor/ADuo/issues/35) | Modelar cuentas, bolsas y movimientos | [#34](https://github.com/Magenstor/ADuo/issues/34), [#28](https://github.com/Magenstor/ADuo/issues/28) |
 | [#36](https://github.com/Magenstor/ADuo/issues/36) | Abrir la base de datos cifrada con la clave en el llavero | [#30](https://github.com/Magenstor/ADuo/issues/30) |
 | [#37](https://github.com/Magenstor/ADuo/issues/37) | Crear el esquema y las migraciones, listos para sincronizar | [#36](https://github.com/Magenstor/ADuo/issues/36), [#35](https://github.com/Magenstor/ADuo/issues/35) |
@@ -164,3 +165,5 @@ Traer los movimientos del banco desde un archivo, sin duplicados. Es una funció
 - **L8 (26 de diciembre de 2026):** «Adelante vamos a usar vertical slice para todo, pero siguiendo la documentacion oficial donde la vista tambien estara dentro de la misma carpeta.» El propietario confirma gpui-kit, elige el cristal denso y se cambia la arquitectura. Falta su prueba de Touch ID y VoiceOver para cerrar #29.
 - **L9 (29 de diciembre de 2026):** «Vale damos el prototipo por aceptado, seguimos con las siguientes tareas.» Se cierra #29 y empieza #30. Touch ID y VoiceOver se comprueban en #65 y #43. El propietario dice que ya ha eliminado el proyecto de InsForge (#33).
 - **L10 (29 de diciembre de 2026):** #30 hecha y comprobada en la rama `chore/rust-workspace`, que sale de `docs/vertical-slice`. Falta subirla y que el propietario la integre. Un clon limpio tarda 118 s en `just check`; después, 2 s. `just quick` tarda menos de 1 s.
+- **L11 (29 de diciembre de 2026):** el propietario aprueba #30, elige pstack con presupuesto `large` y pide verificación formal también en el dinero. Se crea #86. Confirma que InsForge y el acceso de Google están retirados, y se borra `frontend/.env`. Las skills del proyecto se enlazan en `.claude/skills` y se versionan.
+- **L12 (29 de diciembre de 2026):** el propietario probó Touch ID en el prototipo y funciona; VoiceOver no lo probó. Autoriza a subir ramas y abrir pull requests sin preguntar, y elige un certificado de firma propio para #36. Se borran 19 ramas antiguas de GitHub, incluida la del PR #18, y se cierra #33.
