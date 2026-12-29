@@ -1,5 +1,3 @@
-// Stands in for the only use the gpui-kit driver makes of ffmpeg:
-// raw RGBA frames on standard input, one H.264 .mp4 out.
 import Accelerate
 import AVFoundation
 
