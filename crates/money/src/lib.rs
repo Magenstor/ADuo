@@ -6,3 +6,11 @@
     clippy::indexing_slicing,
     clippy::integer_division_remainder_used
 )]
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn broken_on_purpose() {
+        assert_eq!(1,   2);
+    }
+}
