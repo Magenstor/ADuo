@@ -16,9 +16,15 @@ quick crate="money":
     cargo nextest run --locked -p {{crate}} --no-tests=pass
 
 # Everything a change must pass
-check: layers
+check: text code
+
+# Format and spelling
+text:
     cargo fmt --all --check
     typos
+
+# Lint, build and test everything
+code: layers
     cargo clippy --locked --workspace --all-targets -- -D warnings
     cargo nextest run --locked --workspace --no-tests=pass
     cargo test --locked --workspace --doc
