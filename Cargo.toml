@@ -12,6 +12,7 @@ publish = false
 gpui-kit = { version = "=1.1.0", default-features = false, features = ["gpui-pre", "component", "assets"] }
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 thiserror = "2.0.21"
+tracing = { version = "0.1", default-features = false, features = ["std"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -23,6 +24,9 @@ panic = "deny"
 todo = "deny"
 unimplemented = "deny"
 dbg_macro = "deny"
+# Printing skips the log, which is what keeps personal data out.
+print_stderr = "deny"
+print_stdout = "deny"
 cast_possible_truncation = "deny"
 cast_possible_wrap = "deny"
 cast_precision_loss = "deny"

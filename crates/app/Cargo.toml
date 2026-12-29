@@ -4,8 +4,17 @@ version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
+[features]
+# Lets a script drive the real window and take screenshots. Development only.
+driver = ["gpui-kit/driver"]
+
 [dependencies]
 gpui-kit.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+gpui-kit = { workspace = true, features = ["test-support"] }
 
 [lints]
 workspace = true

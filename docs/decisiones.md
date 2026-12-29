@@ -133,3 +133,9 @@ El crate `money` usa dos librerías:
 
 - `thiserror` da a cada error su tipo y su mensaje. Es la opción aprobada en [arquitectura.md](arquitectura.md) y solo genera código al compilar.
 - `proptest` genera cientos de importes en cada prueba y busca uno que falle. Una tabla de casos solo cubre lo que ya se nos ha ocurrido. Se usa solo en las pruebas y no llega a la app. De sus funciones opcionales solo se activa `std`.
+
+## 15. `tracing`, sin `tracing-subscriber`
+
+**29 de diciembre de 2026.** `tracing` entra con la primera ventana, [#32](https://github.com/Magenstor/ADuo/issues/32). Permite registrar desde cualquier crate sin saber adónde va el registro. `gpui-kit` ya la usaba, así que la app no compila ninguna librería más.
+
+`tracing-subscriber` se descarta. Solo hace falta escribir una línea por evento y dejar fuera los de las librerías, y eso son unas 60 líneas en `crates/app/src/log.rs`. Si algún día hacen falta archivos que rotan o filtros que se cambian al abrir la app, se vuelve a valorar.
