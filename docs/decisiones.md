@@ -48,7 +48,7 @@ El sprint 1 es la app de escritorio con todas las funciones. El sprint 2 la llev
 
 Compilar desde cero tarda 1 min 18 s en desarrollo y 3 min 37 s en la versión final. Tras un cambio pequeño, 3 s en desarrollo. Bastan las Command Line Tools.
 
-Funcionan: la gráfica de flujo con ratón y teclado, el diálogo, la base de datos cifrada, la copia, la restauración y el llavero. El propietario elige el cristal denso, con un 86 % de opacidad. Faltan por comprobar a mano Touch ID y VoiceOver.
+Funcionan: la gráfica de flujo con ratón y teclado, el diálogo, la base de datos cifrada, la copia, la restauración y el llavero. El propietario elige el cristal denso, con un 86 % de opacidad. El 29 de diciembre de 2026 da el prototipo por aceptado, sin anotar un resultado de Touch ID ni de VoiceOver: se comprueban en [#65](https://github.com/Magenstor/ADuo/issues/65) y [#43](https://github.com/Magenstor/ADuo/issues/43).
 
 Cambios respecto al plan:
 
