@@ -58,7 +58,7 @@ Usa estas palabras en la interfaz, en las issues y en el código.
 El propietario aprobó estas reglas el 26 de diciembre de 2026.
 
 1. **Importes.** Son céntimos enteros en euros. Nunca se usan decimales flotantes.
-2. **Saldo.** El saldo de una bolsa se calcula: saldo inicial más sus movimientos. No se guarda.
+2. **Saldo.** El saldo de una bolsa se calcula: saldo inicial más sus movimientos. No se guarda. El saldo inicial cuenta en cualquier fecha, también antes de crear la bolsa. Se puede apuntar un movimiento antiguo, y cambia el saldo desde su fecha.
 3. **Traspaso.** No es gasto ni ingreso. La suma de todas las bolsas no cambia.
 4. **Ajuste.** Tiene su propio tipo y no cuenta como gasto ni como ingreso.
 5. **Cuadre.** Se compara la cuenta entera con el banco. La diferencia se lleva a una bolsa de esa cuenta con un ajuste.

@@ -149,3 +149,22 @@ El crate `money` usa dos librerías:
 - **La clave sale de `/dev/urandom`**, el generador seguro del sistema. No hace falta otra librería.
 - **Al abrir se comprueba la firma de cada página.** Así se distingue una clave incorrecta de un archivo dañado, y una página dañada se ve al abrir y no semanas después. No detecta una copia hecha a mano mientras la app escribe: las copias se hacen con la API de SQLite. En un Mac M1, versión final y 50.000 filas inventadas (12,8 MB), abrir tarda 43 ms.
 - **El certificado de firma no hace falta todavía.** Sirve para que macOS no vuelva a preguntar al actualizar la app instalada, así que se crea en [#69](https://github.com/Magenstor/ADuo/issues/69).
+
+## 17. Cuentas, bolsas y movimientos
+
+**29 de diciembre de 2026.** El crate `ledger` define los datos centrales. El saldo, el gasto y el ingreso se calculan siempre a partir de ellos.
+
+- **El saldo inicial cuenta en cualquier fecha.** Lo elige el propietario. Una bolsa no tiene fecha de apertura: si se crea el 10 de marzo con 500 €, su saldo del 31 de enero también es de 500 €. Un movimiento con fecha anterior se acepta y cambia el saldo desde ese día.
+- **Cada tipo de movimiento lleva solo sus datos.** Un movimiento es un gasto, un ingreso, un traspaso, un ajuste, un cobro o un pago. Los datos imposibles se rechazan al crearlos: un importe de cero o negativo, un ajuste de cero, un traspaso a la misma bolsa o una parte mayor que el importe.
+
+| Opción | Por qué no |
+|---|---|
+| Una bolsa con fecha de apertura | Habría que decidir qué hacer con los movimientos anteriores a ella |
+| Una sola fila con todos los campos y bolsas opcionales | Permite escribir un traspaso sin destino o un gasto con dos bolsas, y cada cálculo tendría que comprobarlo |
+
+El crate `ledger` usa dos librerías ya aprobadas en [arquitectura.md](arquitectura.md):
+
+- `jiff` da la fecha sin hora de cada movimiento.
+- `uuid` da el identificador de cada dato. Crear uno nuevo necesita el reloj, así que llegará con el guardado en [#38](https://github.com/Magenstor/ADuo/issues/38).
+
+De sus funciones opcionales solo se activa `std`. Las dos estaban ya en `Cargo.lock`.
