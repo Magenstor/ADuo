@@ -66,6 +66,7 @@ Los archivos nacen cuando hacen falta. Si `model.rs` o `store.rs` crecen, se con
 - `render` solo muestra datos. No calcula dinero, no lee la base de datos y no guarda nada.
 - La base de datos es un servicio compartido. Se usa en segundo plano y una respuesta que llega tarde se descarta.
 - Después de guardar, la funcionalidad avisa y las pantallas abiertas vuelven a leer lo suyo.
+- Guardar no depende de la ventana: la tarea es del estado de la app. Si cierras la ventana a mitad, el guardado termina entero y después se cierra la app. Salir de la app desde el Dock no espera: ese guardado se pierde entero, nunca a medias.
 - Un botón, un menú y un atajo ejecutan la misma acción.
 - Los colores y medidas salen del tema. No se escriben a mano en una pantalla.
 - Se usan los componentes de gpui-kit. Solo se crea uno propio si el de la librería no sirve, como la isla o la gráfica de flujo.
@@ -135,6 +136,8 @@ Touch ID tapa la app. El cifrado protege el archivo. Son dos protecciones distin
 - Las reglas y los datos devuelven `Result`. Nadie usa `unwrap`, `expect` ni `panic!`.
 - La pantalla traduce cada error a un mensaje en español que dice qué hacer.
 - El registro nunca contiene importes, conceptos, nombres de personas ni claves.
+- Cada evento es un texto fijo con datos seguros, como una duración o el tipo de error. Sale en una línea por la salida de errores, desde el nivel `INFO`.
+- Solo pasan los eventos de los crates propios, que están en la lista de `crates/app/src/log.rs`. Los de las librerías se descartan, porque no controlamos qué contienen.
 
 ## Sprint 2
 
