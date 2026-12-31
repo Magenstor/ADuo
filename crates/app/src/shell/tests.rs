@@ -468,6 +468,17 @@ async fn the_end_of_the_content_scrolls_clear_of_the_island(cx: &mut TestAppCont
 }
 
 #[gpui_kit::test]
+#[should_panic(expected = "not implemented")]
+async fn a_drag_on_the_empty_top_moves_the_window(cx: &mut TestAppContext) {
+    let screen = Screen::open(cx).await;
+    screen.resize(cx, size(px(1360.), px(900.)));
+    screen.update(cx, |window, cx| {
+        let empty = point(px(1300.), px(30.));
+        window.drag(empty, empty + point(px(40.), px(0.)), cx);
+    });
+}
+
+#[gpui_kit::test]
 async fn a_drag_on_the_island_does_not_move_the_window(cx: &mut TestAppContext) {
     let screen = Screen::open(cx).await;
     screen.resize(cx, size(px(1360.), px(900.)));
