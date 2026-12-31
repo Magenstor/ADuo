@@ -6,7 +6,7 @@ use gpui_kit::{
     div, px,
 };
 
-use crate::{Field, button, tokens::color};
+use crate::{Field, button, glass, tokens::color};
 
 /// `submit` runs from the button and from `Enter`. It answers whether the dialog can close, so a
 /// form with a mistake stays open.
@@ -20,7 +20,7 @@ pub fn open(
 ) {
     let (title, submit_label, form) = (title.into(), submit_label.into(), form.into());
     let submit = Rc::new(submit);
-    window.open_dialog(cx, move |dialog, _, _| {
+    window.open_dialog(cx, move |dialog, _, cx| {
         let on_enter = submit.clone();
         let on_click = submit.clone();
         dialog
@@ -28,7 +28,7 @@ pub fn open(
             .centered()
             .close_button(false)
             .p_7()
-            .bg(color::GLASS)
+            .bg(glass(cx))
             .border_color(color::GLASS_BORDER)
             .title(title.clone())
             .overlay_closable(false)
@@ -61,5 +61,5 @@ pub fn fields(fields: impl IntoIterator<Item = Field>) -> impl IntoElement {
         .gap_x_3p5()
         .gap_y_3()
         .pt_2()
-        .children(fields.into_iter().map(Field::on_glass))
+        .children(fields.into_iter().map(Field::in_dialog))
 }

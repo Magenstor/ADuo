@@ -16,7 +16,7 @@ use gpui_kit::{
     test::{TestEventExt as _, TestWindowExt as _},
 };
 
-use crate::{Field, Row, Switch, button, dialog, list, theme, tokens::color};
+use crate::{Field, Row, Switch, accessibility, button, dialog, list, theme, tokens::color};
 
 const AA: f32 = 4.5;
 
@@ -87,6 +87,16 @@ fn every_text_reaches_aa_on_every_surface_it_uses() {
         color::FILL_ON_GLASS_PRESSED,
     ] {
         pairs.push(("muted in a field", color::MUTED, "glass", fill));
+    }
+    let floating_over_white_text = over(color::GLASS, color::INK);
+    for fill in [
+        color::CLEAR,
+        color::FILL,
+        color::FILL_HOVER,
+        color::FILL_PRESSED,
+    ] {
+        let surface = over(fill, floating_over_white_text);
+        pairs.push(("ink", color::INK, "the sidebar and the island", surface));
     }
     let menu_row = over(color::FILL, color::MENU);
     pairs.push(("muted", color::MUTED, "a menu row", menu_row));
@@ -574,6 +584,28 @@ async fn the_dialog_closes_only_when_the_form_is_right(cx: &mut TestAppContext) 
             assert!(!window.has_active_dialog(cx), "{submit}");
         });
     }
+}
+
+#[gpui_kit::test]
+async fn the_glass_is_solid_with_reduce_transparency(cx: &mut TestAppContext) {
+    let screen = open_dialog_with_the_keyboard(cx).await;
+    screen.update(cx, |_, cx| cx.set_reduce_motion(true));
+    let paints = |window: &Window, fill: Rgba| {
+        let fill = Hsla::from(fill).into();
+        window
+            .painted_quads()
+            .iter()
+            .any(|quad| quad.background == fill)
+    };
+    screen.update(cx, |window, _| {
+        assert!(paints(window, color::GLASS));
+        assert!(!paints(window, color::MENU));
+    });
+    screen.update(cx, |_, cx| accessibility::reduce_transparency(true, cx));
+    screen.update(cx, |window, _| {
+        assert!(paints(window, color::MENU));
+        assert!(!paints(window, color::GLASS));
+    });
 }
 
 #[test]
