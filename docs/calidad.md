@@ -1,6 +1,6 @@
 # Calidad
 
-Cómo se comprueba un cambio. `just e2e` y `just app` todavía no existen: llegan con sus issues.
+Cómo se comprueba un cambio. `just e2e` y `just app` todavía no existen: el primero llega con la primera pantalla de datos reales ([#45](https://github.com/Magenstor/ADuo/issues/45)) y el segundo con [#69](https://github.com/Magenstor/ADuo/issues/69).
 
 ## Órdenes
 
@@ -56,7 +56,7 @@ Se miden con la versión final, en el Mac del propietario y con 50.000 movimient
 
 - **Reglas del dinero:** pruebas de propiedades. Repartir nunca pierde un céntimo y un traspaso suma cero.
 - **Migraciones:** todas en memoria, y además sobre una base antigua guardada por cada versión.
-- **Pantallas:** al menos un recorrido completo por función, en la app real.
+- **Pantallas:** al menos un recorrido automático completo por función, en la app real y dentro de `just e2e`. Llega en el mismo pull request que la pantalla. Los que cruzan varias funciones llegan con [#67](https://github.com/Magenstor/ADuo/issues/67).
 - **Fallos:** primero una prueba que falla y después el arreglo.
 
 Una prueba comprueba lo que ve quien usa el código, no cómo está hecho por dentro.
@@ -64,7 +64,7 @@ Una prueba comprueba lo que ve quien usa el código, no cómo está hecho por de
 ## Cuándo está terminada una issue
 
 1. Cumple todos sus criterios de aceptación.
-2. `just check` pasa.
+2. `just check` pasa y, si cambia una pantalla, `just e2e` también, desde que exista.
 3. La función se ha usado en la app real y hay una captura o una salida que lo demuestra, con datos inventados. La skill [`verify-aduo`](../.agents/skills/verify-aduo/SKILL.md) dice cómo se hace sin tocar los datos reales.
 4. Los documentos afectados están actualizados.
 5. Las comprobaciones del pull request están en verde.
