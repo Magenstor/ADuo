@@ -107,10 +107,29 @@ Todas las tablas de datos cumplen estas reglas para poder sincronizar en el spri
 - `deleted_at` en vez de borrar la fila.
 - Un traspaso es una sola fila que nombra las dos bolsas. Así nunca puede quedar a medias.
 - Los saldos no se guardan.
-- Toda escritura pasa por la única función de escritura de `storage`, que abre la transacción y permite deshacer. Cada funcionalidad le da sus consultas.
+- Toda escritura pasa por la única función de escritura de `storage`, que abre la transacción y permite deshacer. Cada funcionalidad le da sus consultas. [Así funciona](#leer-escribir-y-deshacer).
 - Las migraciones están todas en `storage`, porque su orden es único.
 
 La base rechaza una fila imposible, como un traspaso sin destino o un cargo registrado dos veces. Las reglas que dependen de varias filas, como no repetir el nombre de una bolsa, son de cada funcionalidad.
+
+### Leer, escribir y deshacer
+
+`storage::open` entrega una `Database`, que no enseña su conexión. Solo ofrece tres cosas:
+
+| Función | Qué hace |
+|---|---|
+| `read` | Da una conexión para consultar. SQLite rechaza cualquier escritura |
+| `write` | Abre una transacción y ejecuta un cambio. Si algo falla, no queda nada guardado |
+| `undo` | Deshace el último cambio entero. Responde si había algo que deshacer |
+
+- **Las escrituras de cada `store.rs` reciben el cambio abierto.** Así, varias pueden ir en un solo `write`, aunque sean de funcionalidades distintas, y se guardan y se deshacen juntas.
+- **Deshacer no necesita código en cada funcionalidad.** La base apunta, por cada fila que cambia, cómo devolverla a su estado anterior. Vale para todas las tablas, también las que lleguen después.
+- **Las notas para deshacer están solo en memoria.** Al cerrar la app se pierden: el último cambio de ayer no se puede deshacer hoy.
+- **Un cambio que falla no toca las notas:** el anterior se puede seguir deshaciendo.
+- **Deshacer también es un cambio.** Las filas recuperan sus datos con un `updated_at` nuevo, y las que se habían añadido reciben un `deleted_at`. Así la sincronización del sprint 2 lo verá.
+- **Ninguna fila se puede borrar de verdad.** La base rechaza `DELETE` e `INSERT OR REPLACE`.
+
+`crates/ledger/src/sample.rs` crea datos inventados. Solo se compila en las pruebas o con la opción `sample` del crate, que la app instalada nunca activa.
 
 ### Migraciones
 

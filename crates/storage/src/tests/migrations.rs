@@ -3,7 +3,10 @@ use rusqlite::{ErrorCode, types::Value};
 use super::*;
 use crate::migrations::{MIGRATIONS, run};
 
-const FIXTURES: &[&[u8]] = &[include_bytes!("../../fixtures/v1.db")];
+const FIXTURES: &[&[u8]] = &[
+    include_bytes!("../../fixtures/v1.db"),
+    include_bytes!("../../fixtures/v2.db"),
+];
 
 const SAMPLE: &str = include_str!("../../fixtures/v1.sql");
 
@@ -124,7 +127,8 @@ fn every_past_version_opens_with_its_data() {
     }
 }
 
-/// Run it by hand after you add a migration, a `vN.sql` and its lines in `FIXTURES` and `SAMPLE`:
+/// Run it by hand after you add a migration and its line in `FIXTURES`. If it changes a table, also
+/// add a `vN.sql` and use it in `SAMPLE`:
 /// `cargo nextest run -p storage --run-ignored only save_a_fixture`.
 #[test]
 #[ignore = "writes the database of the current version into the repository"]

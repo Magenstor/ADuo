@@ -7,8 +7,14 @@ publish.workspace = true
 [dependencies]
 jiff.workspace = true
 money.workspace = true
+rusqlite.workspace = true
+storage.workspace = true
 thiserror.workspace = true
 uuid.workspace = true
+
+[features]
+# Invented data for development. The installed app never turns it on.
+sample = []
 
 [dev-dependencies]
 proptest.workspace = true

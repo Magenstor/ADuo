@@ -138,7 +138,10 @@ fn record_undo_steps(connection: &Connection) -> rusqlite::Result<()> {
 /// SQL that writes `value` as a literal. `quote` alone would cut a text at a NUL character.
 fn literal(value: &str, kind: &str) -> String {
     if kind == "TEXT" {
-        format!("iif({value} IS NULL, 'NULL', 'CAST(x''' || hex({value}) || ''' AS TEXT)')")
+        format!(
+            "CASE WHEN {value} IS NULL THEN 'NULL'
+                ELSE 'CAST(x''' || hex({value}) || ''' AS TEXT)' END"
+        )
     } else {
         format!("quote({value})")
     }

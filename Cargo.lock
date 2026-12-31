@@ -4044,6 +4044,8 @@ dependencies = [
  "jiff 1.1.1",
  "money",
  "proptest",
+ "rusqlite",
+ "storage",
  "thiserror 2.0.21",
  "uuid",
 ]
