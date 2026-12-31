@@ -2,6 +2,11 @@ use std::ops::Deref;
 
 use rusqlite::{Connection, Transaction, TransactionBehavior};
 
+use crate::{
+    copy::copy_pages,
+    open::{OpenError, sqlite_error},
+};
+
 pub struct Database {
     pub(crate) connection: Connection,
 }
@@ -80,6 +85,14 @@ impl Database {
             open.execute("DELETE FROM undo_step", [])?;
             Ok(!steps.is_empty())
         })
+    }
+
+    pub(crate) fn replace_with(&mut self, other: &Connection) -> Result<(), OpenError> {
+        self.connection
+            .pragma_update(None, "query_only", false)
+            .and_then(|()| self.connection.execute("DELETE FROM undo_step", []))
+            .map_err(|error| sqlite_error(&error))?;
+        copy_pages(other, &mut self.connection)
     }
 
     fn transact<T, E: From<rusqlite::Error>>(

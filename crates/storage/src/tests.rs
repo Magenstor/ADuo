@@ -1,5 +1,6 @@
 //! Opens real files in a temporary folder, with keys that never reach the keychain.
 
+mod backup;
 mod database;
 mod migrations;
 

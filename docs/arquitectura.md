@@ -175,9 +175,44 @@ Touch ID tapa la app. El cifrado protege el archivo. Son dos protecciones distin
 
 ## Copias
 
-- Una vez por semana, al abrir la app, y siempre antes de una migración.
-- Se hacen con la API de copia de SQLite y se comprueban con `integrity_check` antes de darlas por buenas.
-- Restaurar guarda primero una copia del estado actual.
+`storage::Backups` hace las copias y las restaura. Recibe la ruta de la base, la clave, la carpeta y la hora local. Hoy ninguna pantalla lo llama todavía.
+
+### Hacer una copia
+
+- **Cada semana:** la app llama a `back_up_if_due` al abrirse, en segundo plano. Solo hace una copia si la última buena tiene 7 días o más. Tras un mes cerrada, hace una.
+- **Antes de migrar:** la copia queda junto a la base, como `aduo.db.v1`. [Así funciona](#migraciones).
+- **Se comprueba antes de darle su nombre:** la firma de cada página y `integrity_check`. Hasta entonces se llama `aduo-copy.new` y no cuenta.
+- **Se prepara junto a la base y después se lleva a la carpeta.** Así, un disco lento o que no responde no impide guardar un gasto.
+- **La última copia se comprueba cada vez que se abre la app.** Si está dañada, la app recibe el aviso y hace otra ese mismo día. El aviso llega aunque la nueva falle.
+- **Se conservan las 8 últimas buenas.** Una copia se borra solo si se abre con la clave actual y hay 8 más nuevas que también se abren. Las dañadas, las de otra clave y las de fecha futura no se tocan.
+- **Cada Mac necesita su propia carpeta.** Dos con la misma clave en la misma carpeta se quitarían el turno. Lo resuelve la pantalla que la pide ([#44](https://github.com/Magenstor/ADuo/issues/44)).
+- **Si la carpeta no existe, no se crea:** puede ser un disco sin conectar.
+
+### Restaurar
+
+| Función | Cuándo |
+|---|---|
+| `restore` | La app tiene su base abierta |
+| `restore_unopened` | No se pudo abrir la base, o no hay ninguna, como en un Mac nuevo |
+
+1. La copia se prepara junto a la base: se comprueba y se le aplican las migraciones que falten. El archivo original no cambia. Si no sirve, se para aquí.
+2. El estado actual se guarda junto a la base, como `aduo-before-restore-2026-12-01-100000.db`. Para volver atrás se restaura ese archivo. Estas copias no se borran solas.
+3. Se borran las notas para deshacer y los datos se sustituyen en una sola transacción. Si se corta, SQLite vuelve al estado anterior al abrir.
+
+Con `restore_unopened`, un archivo que no se abre o está roto por dentro se conserva como `aduo-unopened-….db` y la copia ocupa su lugar. Si era de otra clave, hará falta su código para volver a abrirlo.
+
+Solo puede haber una ADuo abierta al restaurar. Si hay otra, lo que guarde en ese momento puede perderse. Impedirlo le toca a la app.
+
+### Errores
+
+| Error | Qué decir |
+|---|---|
+| `FolderMissing` | La carpeta no está. Conectar el disco o elegir otra |
+| `DiskFull` | Falta espacio en el disco de los datos o, al copiar, en el de la carpeta |
+| `BadCopy` | La copia no sirve, y por qué: dañada, de otra clave o de una versión más nueva |
+| `Other(Damaged)` | Los datos actuales están dañados. Restaurar con `restore_unopened` |
+
+En todos los casos los datos quedan como estaban y la app puede seguir. Si restaurar falla en el paso 3, el último cambio ya no se puede deshacer.
 
 ## Errores y registro
 

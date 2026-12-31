@@ -59,13 +59,8 @@ pub enum OpenError {
 ///
 /// It only creates one when `path` holds nothing at all.
 pub fn open(path: &Path, keys: &impl KeyStore) -> Result<Opening, OpenError> {
-    let folder = path
-        .parent()
-        .ok_or(io::Error::from(io::ErrorKind::InvalidInput))?;
-    fs::create_dir_all(folder)?;
     // Two copies of the app starting at once would each make a key, and one would be lost.
-    let start_lock = File::open(folder)?;
-    start_lock.lock()?;
+    let _lock = lock_folder(path)?;
 
     let has_data = has_data(path)?;
     match keys.load()? {
@@ -85,6 +80,14 @@ pub fn open(path: &Path, keys: &impl KeyStore) -> Result<Opening, OpenError> {
             Ok(Opening::Created { database, key })
         }
     }
+}
+
+pub fn lock_folder(database: &Path) -> io::Result<File> {
+    let folder = database.parent().ok_or(io::ErrorKind::InvalidInput)?;
+    fs::create_dir_all(folder)?;
+    let lock = File::open(folder)?;
+    lock.lock()?;
+    Ok(lock)
 }
 
 /// Opens the app's database with the key of a recovery code, then saves that key in `keys`.
@@ -141,7 +144,7 @@ pub fn open_checked(path: &Path, key: &Key) -> Result<Connection, OpenError> {
 /// Builds the file under another name, so `path` never holds a half-made database.
 fn create(path: &Path, key: &Key) -> Result<Database, OpenError> {
     let new = with_suffix(path, ".new");
-    remove_leftovers(&new)?;
+    remove_database(&new)?;
     let database = connect(&new, key, OpenFlags::SQLITE_OPEN_CREATE)?;
     // Spells "ADuo". SQLite writes nothing to disk until there is something to store.
     database
@@ -154,14 +157,16 @@ fn create(path: &Path, key: &Key) -> Result<Database, OpenError> {
     open_with_key(path, key)
 }
 
-pub fn remove_leftovers(old: &Path) -> io::Result<()> {
-    for leftover in [old, &with_suffix(old, "-journal")] {
-        match fs::remove_file(leftover) {
-            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
-            _ => {}
-        }
+pub fn remove_database(path: &Path) -> io::Result<()> {
+    ignore_missing(fs::remove_file(path))?;
+    ignore_missing(fs::remove_file(with_suffix(path, "-journal")))
+}
+
+pub fn ignore_missing(result: io::Result<()>) -> io::Result<()> {
+    match result {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        other => other,
     }
-    Ok(())
 }
 
 pub fn connect(path: &Path, key: &Key, extra: OpenFlags) -> Result<Connection, OpenError> {

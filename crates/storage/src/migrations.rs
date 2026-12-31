@@ -1,13 +1,11 @@
-use std::{fs, path::Path};
+use std::path::Path;
 
-use rusqlite::{
-    Connection, ErrorCode, OpenFlags, TransactionBehavior,
-    backup::{Backup, StepResult},
-};
+use rusqlite::{Connection, ErrorCode, TransactionBehavior};
 
 use crate::{
+    copy::{accept_copy, write_copy},
     key::Key,
-    open::{OpenError, connect, open_checked, remove_leftovers, sqlite_error, with_suffix},
+    open::{OpenError, sqlite_error, with_suffix},
 };
 
 pub const MIGRATIONS: &[&str] = &[
@@ -82,26 +80,6 @@ fn apply(change: &Connection, missing: &[&str], version: usize) -> rusqlite::Res
 fn back_up(path: &Path, key: &Key, version: usize) -> Result<(), OpenError> {
     let copy = with_suffix(path, &format!(".v{version}"));
     let new = with_suffix(&copy, ".new");
-    remove_leftovers(&new)?;
-
-    let source = connect(path, key, OpenFlags::empty())?;
-    let mut target = connect(&new, key, OpenFlags::SQLITE_OPEN_CREATE)?;
-    let end = Backup::new(&source, &mut target)
-        .and_then(|backup| backup.step(-1))
-        .map_err(|error| sqlite_error(&error))?;
-    if end != StepResult::Done {
-        return Err(OpenError::Database(ErrorCode::DatabaseBusy));
-    }
-    target.close().map_err(|(_, error)| sqlite_error(&error))?;
-
-    let healthy: String = open_checked(&new, key)?
-        .query_row("PRAGMA integrity_check", [], |row| row.get(0))
-        .map_err(|error| sqlite_error(&error))?;
-    if healthy != "ok" {
-        return Err(OpenError::Damaged);
-    }
-    // SQLite would mix the journal of an older copy into this one.
-    remove_leftovers(&copy)?;
-    fs::rename(&new, &copy)?;
-    Ok(())
+    write_copy(path, key, &new)?;
+    accept_copy(&new, key, &copy)
 }
