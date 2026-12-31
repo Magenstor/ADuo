@@ -1,5 +1,3 @@
-//! Compares the database with `model.rs`, on real encrypted files in a temporary folder.
-
 use std::{
     collections::HashMap,
     env, fs,
@@ -136,13 +134,12 @@ struct Figures {
     by_category: HashMap<Option<CategoryId>, Money>,
 }
 
-/// One write inside a change. The numbers choose among what the database holds at that moment.
 #[derive(Clone, Debug)]
 enum Step {
     Add(Draft),
-    Edit(usize, Draft),
-    Delete(usize),
-    SetInitial(usize, i64),
+    Edit { nth_live: usize, draft: Draft },
+    Delete { nth_live: usize },
+    SetInitial { pot: usize, cents: i64 },
 }
 
 #[derive(Clone, Debug)]
@@ -179,10 +176,10 @@ fn draft() -> impl Strategy<Value = Draft> {
 fn step() -> impl Strategy<Value = Step> {
     prop_oneof![
         3 => draft().prop_map(Step::Add),
-        3 => (any::<usize>(), draft()).prop_map(|(at, draft)| Step::Edit(at, draft)),
-        2 => any::<usize>().prop_map(Step::Delete),
+        3 => (any::<usize>(), draft()).prop_map(|(nth_live, draft)| Step::Edit { nth_live, draft }),
+        2 => any::<usize>().prop_map(|nth_live| Step::Delete { nth_live }),
         1 => (0..5_usize, -1_000_000..1_000_000_i64)
-            .prop_map(|(pot, cents)| Step::SetInitial(pot, cents)),
+            .prop_map(|(pot, cents)| Step::SetInitial { pot, cents }),
     ]
 }
 
@@ -286,17 +283,17 @@ fn apply(change: &Change, ids: &Ids, steps: &[Step]) -> Result<(), StoreError> {
             Step::Add(draft) => {
                 save_movement(change, &ids.movement(MovementId(Uuid::now_v7()), draft))?;
             }
-            Step::Edit(index, draft) => {
-                if let Some(id) = at(*index) {
+            Step::Edit { nth_live, draft } => {
+                if let Some(id) = at(*nth_live) {
                     save_movement(change, &ids.movement(id, draft))?;
                 }
             }
-            Step::Delete(index) => {
-                if let Some(id) = at(*index) {
+            Step::Delete { nth_live } => {
+                if let Some(id) = at(*nth_live) {
                     delete_movement(change, id)?;
                 }
             }
-            Step::SetInitial(pot, cents) => {
+            Step::SetInitial { pot, cents } => {
                 change.execute(
                     "UPDATE pot SET initial_cents = ?1, updated_at = ?2 WHERE id = ?3",
                     params![cents, change.now(), ids.pots[*pot].to_string()],
@@ -557,7 +554,6 @@ fn a_sum_that_does_not_fit_is_an_error() {
     assert_eq!(balances, Err(overflow));
 }
 
-/// `cargo nextest run --release -p ledger --run-ignored only --no-capture`
 #[test]
 #[ignore = "measures a release build by hand"]
 #[expect(clippy::print_stdout, reason = "the figures are the result")]

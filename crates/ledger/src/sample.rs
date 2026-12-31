@@ -14,13 +14,44 @@ use crate::{
 
 const ACCOUNTS: [&str; 3] = ["Cuenta nómina", "Cuenta ahorro", "Fondo"];
 
-/// Name, account, initial cents, and whether it counts as available.
-const POTS: [(&str, usize, i64, bool); 5] = [
-    ("Diario", 0, 124_000, true),
-    ("Casa", 0, 60_000, true),
-    ("Colchón", 1, 450_000, false),
-    ("Vacaciones", 1, 85_000, false),
-    ("Inversión", 2, 350_000, false),
+struct SamplePot {
+    name: &'static str,
+    account: usize,
+    initial_cents: i64,
+    is_available: bool,
+}
+
+const POTS: [SamplePot; 5] = [
+    SamplePot {
+        name: "Diario",
+        account: 0,
+        initial_cents: 124_000,
+        is_available: true,
+    },
+    SamplePot {
+        name: "Casa",
+        account: 0,
+        initial_cents: 60_000,
+        is_available: true,
+    },
+    SamplePot {
+        name: "Colchón",
+        account: 1,
+        initial_cents: 450_000,
+        is_available: false,
+    },
+    SamplePot {
+        name: "Vacaciones",
+        account: 1,
+        initial_cents: 85_000,
+        is_available: false,
+    },
+    SamplePot {
+        name: "Inversión",
+        account: 2,
+        initial_cents: 350_000,
+        is_available: false,
+    },
 ];
 
 const PEOPLE: [&str; 3] = ["Ana", "Luis", "Marta"];
@@ -58,17 +89,17 @@ const CONCEPTS: [&str; 8] = [
 pub fn fill(change: &Change, today: Date, count: u32) -> Result<(), StoreError> {
     let accounts = insert(change, "account", &ACCOUNTS)?;
     let mut pots = Vec::new();
-    for (position, (name, account, initial, available)) in (1_i64..).zip(POTS) {
+    for (position, pot) in (1_i64..).zip(POTS) {
         let id = Uuid::now_v7();
         change.execute(
             "INSERT INTO pot (id, account_id, name, initial_cents, is_available, color, position,
                 created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6, ?7, ?7)",
             params![
                 id.to_string(),
-                accounts[account].to_string(),
-                name,
-                initial,
-                available,
+                accounts[pot.account].to_string(),
+                pot.name,
+                pot.initial_cents,
+                pot.is_available,
                 position,
                 change.now()
             ],
@@ -189,7 +220,6 @@ fn kind(
     })
 }
 
-/// A fixed sequence of numbers that look random.
 struct Dice(u64);
 
 impl Dice {

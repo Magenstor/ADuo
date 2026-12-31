@@ -13,7 +13,6 @@ thiserror.workspace = true
 uuid.workspace = true
 
 [features]
-# Invented data for development. The installed app never turns it on.
 sample = []
 
 [dev-dependencies]

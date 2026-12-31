@@ -184,17 +184,16 @@ pub fn movements(
     .collect()
 }
 
-/// What every pot starts with, loses or gains, and receives, up to a day, `?1`.
 const POT_CHANGES: &str = "WITH pot_change (pot_id, cents) AS (
         SELECT id, initial_cents FROM pot
         UNION ALL
         SELECT pot_id, sum(CASE
             WHEN kind IN ('income', 'adjustment') OR direction = 'received' THEN amount_cents
             ELSE -amount_cents END)
-        FROM movement WHERE deleted_at IS NULL AND date <= ?1 GROUP BY pot_id
+        FROM movement WHERE deleted_at IS NULL AND date <= :day GROUP BY pot_id
         UNION ALL
         SELECT to_pot_id, sum(amount_cents)
-        FROM movement WHERE to_pot_id IS NOT NULL AND deleted_at IS NULL AND date <= ?1
+        FROM movement WHERE to_pot_id IS NOT NULL AND deleted_at IS NULL AND date <= :day
         GROUP BY to_pot_id
     )";
 
@@ -205,7 +204,7 @@ pub fn pot_balances(data: &Connection, day: Date) -> Result<Vec<(PotId, Money)>,
         FROM pot JOIN pot_change ON pot_id = pot.id
         WHERE deleted_at IS NULL GROUP BY pot.id ORDER BY position, pot.id"
     ))?
-    .query_and_then([day.to_string()], |row| {
+    .query_and_then(named_params! { ":day": day.to_string() }, |row| {
         Ok((PotId(id(row, "id")?), money(row, "cents")?))
     })?
     .collect()
@@ -224,7 +223,7 @@ pub fn account_balances(
         WHERE account.deleted_at IS NULL
         GROUP BY account.id ORDER BY account.position, account.id"
     ))?
-    .query_and_then([day.to_string()], |row| {
+    .query_and_then(named_params! { ":day": day.to_string() }, |row| {
         Ok((AccountId(id(row, "id")?), money(row, "cents")?))
     })?
     .collect()

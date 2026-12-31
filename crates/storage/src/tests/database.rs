@@ -12,7 +12,6 @@ fn with_sample(name: &str) -> (Folder, Database) {
     (folder, database)
 }
 
-/// Everything a query can see: the rows that are not deleted, without `updated_at`.
 fn visible(database: &Database) -> Vec<Vec<Vec<Value>>> {
     let data = &database.connection;
     tables(data)

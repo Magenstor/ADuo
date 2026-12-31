@@ -136,7 +136,7 @@ La base rechaza una fila imposible, como un traspaso sin destino o un cargo regi
 - Cada una es un archivo de `crates/storage/migrations/`. La versión de una base es cuántas tiene aplicadas.
 - Se aplican al abrir. Las que faltan van juntas en una transacción: o entran todas o no cambia nada.
 - Antes se guarda una copia comprobada al lado de la base, por ejemplo `aduo.db.v1`, con la misma clave. Si la copia falla, no se migra.
-- `crates/storage/fixtures/` guarda una base inventada de cada versión. Al añadir una migración se añade la suya con la prueba `save_a_fixture`. Si alguien cambia las tablas de una migración ya publicada, las pruebas fallan.
+- `crates/storage/fixtures/` guarda una base inventada de cada versión. Al añadir una migración se añade la suya con `cargo nextest run -p storage --run-ignored only save_a_fixture`. Si la migración cambia una tabla, se añaden antes datos para ella en un `vN.sql` nuevo. Si alguien cambia las tablas de una migración ya publicada, las pruebas fallan.
 - Para cambiar una regla de una tabla se crea otra tabla, se copian las filas y se sustituye. Antes de confirmar se comprueba que ninguna fila apunta a algo que ya no existe.
 
 No se construye todavía el registro de cambios, el servidor ni la fusión de datos. Una migración futura puede crear el registro a partir de las filas existentes.

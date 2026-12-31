@@ -1,5 +1,3 @@
-//! The single way to read and write the app's data, and to undo the last change.
-
 use std::ops::Deref;
 
 use rusqlite::{Connection, Transaction, TransactionBehavior};
@@ -93,8 +91,8 @@ impl Database {
     }
 }
 
-/// Makes SQLite note, for every row written, the statement that takes it back. The notes are in a
-/// temporary table: SQLCipher keeps those in memory, and a rollback restores them too.
+/// The notes are in a temporary table: SQLCipher keeps those in memory, and a rollback restores them
+/// too.
 fn record_undo_steps(connection: &Connection) -> rusqlite::Result<()> {
     // Without this, `INSERT OR REPLACE` would remove a row without firing its trigger.
     connection.pragma_update(None, "recursive_triggers", true)?;
@@ -135,7 +133,7 @@ fn record_undo_steps(connection: &Connection) -> rusqlite::Result<()> {
     Ok(())
 }
 
-/// SQL that writes `value` as a literal. `quote` cuts a text at a NUL character, but not its bytes.
+/// `quote` cuts a text at a NUL character, but not its bytes.
 fn literal(value: &str, kind: &str) -> String {
     if kind == "TEXT" {
         format!("'CAST(' || quote(CAST({value} AS BLOB)) || ' AS TEXT)'")

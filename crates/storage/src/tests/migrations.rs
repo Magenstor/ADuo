@@ -127,9 +127,6 @@ fn every_past_version_opens_with_its_data() {
     }
 }
 
-/// Run it by hand after you add a migration and its line in `FIXTURES`. If it changes a table, also
-/// add a `vN.sql` and use it in `SAMPLE`:
-/// `cargo nextest run -p storage --run-ignored only save_a_fixture`.
 #[test]
 #[ignore = "writes the database of the current version into the repository"]
 fn save_a_fixture() {
