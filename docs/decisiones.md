@@ -210,3 +210,18 @@ De sus funciones opcionales solo se activa `std`. Las dos estaban ya en `Cargo.l
 |---|---|
 | Restaurar cambiando el archivo por otro | La conexión abierta seguiría escribiendo en el archivo viejo, y esos datos se perderían. Solo se usa si la base no se abre |
 | Borrar las copias por fecha, sin abrirlas | Con las 8 últimas dañadas, borraría la única buena |
+
+## 21. Ventana, barra lateral e isla
+
+**31 de diciembre de 2026.** Entran con [#41](https://github.com/Magenstor/ADuo/issues/41).
+
+- **`objc2-app-kit` pasa a ser dependencia directa de `ui`.** El propietario la aprueba. Lee «Reducir transparencia», que `gpui-kit` no mira. Ya se compilaba a través de `gpui-kit`, así que la app no suma ninguna librería.
+- **Los ajustes de accesibilidad se vuelven a leer cuando la ventana pasa a primer plano.** `gpui-kit` solo lee «Reducir movimiento» al arrancar.
+- **La barra lateral está hecha con botones.** El `Sidebar` de `gpui-kit` usa el mismo color para la fila señalada y la activa, y no tiene estado pulsado.
+- **La isla enseña «Disponible de ejemplo» y no guarda nada.** El importe real llega con [#53](https://github.com/Magenstor/ADuo/issues/53) y leer el apunte, con [#48](https://github.com/Magenstor/ADuo/issues/48).
+
+| Otra opción | Por qué no |
+|---|---|
+| Leer «Reducir transparencia» con la orden `defaults` | Depende de un ajuste interno que Apple no documenta |
+| Cristal sólido para todos | Cambia el diseño aprobado |
+| Guardar el sitio de la ventana en la base de datos | Hace falta antes de abrirla, y puede estar bloqueada |

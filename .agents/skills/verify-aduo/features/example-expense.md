@@ -10,7 +10,7 @@ The user writes a concept, saves it and sees it in the list. The amount is fixed
 
 ## How to get to it (user POV)
 
-The app opens on this screen with the focus in the **Concepto** field. There are two ways to save:
+Open **Movimientos** in the sidebar, or press `2`, and click the **Concepto** field. There are two ways to save:
 
 - The button **Guardar gasto**.
 - `Enter` in the **Concepto** field.
@@ -22,6 +22,8 @@ Preconditions: none. The list starts empty.
 ```sh
 .agents/skills/verify-aduo/scripts/run.sh example-expense <<'CMD'
 # 1. Start
+key 2
+click id:concept
 find id:save-status
 find id:expenses-empty
 find id:concept

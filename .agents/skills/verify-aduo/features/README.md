@@ -2,6 +2,7 @@
 
 What a user can do in the app and how to prove it. Read the file of a feature before you drive it.
 
+- [Window, sidebar and island](shell.md): move between the sections, write in the island and close its notice.
 - [Example expense](example-expense.md): save an invented expense and see it in the list.
 - [Pieces page](pieces.md): every shared piece of the design, for developers.
 
