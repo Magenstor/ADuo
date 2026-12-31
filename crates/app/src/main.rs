@@ -5,13 +5,14 @@ mod example;
 mod gallery;
 mod icons;
 mod log;
+mod placement;
 mod shell;
 mod state;
 
 use std::{sync::Arc, time::Duration};
 
 use gpui_kit::{
-    App, AppContext as _, Entity, TitlebarOptions, WindowBounds, WindowOptions,
+    App, AppContext as _, Context, Entity, TitlebarOptions, Window, WindowBounds, WindowOptions,
     component::TitleBar, point, px, size,
 };
 
@@ -31,10 +32,27 @@ fn main() {
         let state = cx.new(|_| AppState::new(Arc::new(Store::new(EXAMPLE_DELAY))));
         quit_after_last_window(&state, App::quit, cx);
 
-        let opening = gpui_kit::open_window(window_options(cx), cx, move |window, cx| {
-            cx.new(|cx| Shell::new(state, window, cx))
-        });
+        ui::accessibility::follow_system(cx);
         cx.spawn(async move |cx| {
+            let file = placement::file();
+            let to_read = file.clone();
+            let saved = cx.background_spawn(async move { placement::read(&to_read?) });
+            let saved = saved.await;
+            let opening = cx.update(|cx| {
+                let options = match saved {
+                    Some(saved) => saved.restore(window_options(cx), cx),
+                    None => window_options(cx),
+                };
+                gpui_kit::open_window(options, cx, |window, cx| {
+                    cx.new(|cx| {
+                        if let Some(file) = file {
+                            placement::remember(file, window, cx);
+                        }
+                        follow_accessibility_settings(window, cx);
+                        Shell::new(state, window, cx)
+                    })
+                })
+            });
             let opened = opening.await.is_ok();
             cx.update(|cx| {
                 if opened {
@@ -47,6 +65,15 @@ fn main() {
         })
         .detach();
     });
+}
+
+fn follow_accessibility_settings(window: &mut Window, cx: &mut Context<Shell>) {
+    cx.observe_window_activation(window, |_, window, cx| {
+        if window.is_window_active() {
+            ui::accessibility::follow_system(cx);
+        }
+    })
+    .detach();
 }
 
 fn window_options(cx: &App) -> WindowOptions {
