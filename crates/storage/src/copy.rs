@@ -57,7 +57,7 @@ pub fn copy_pages(source: &Connection, target: &mut Connection) -> Result<(), Op
     }
 }
 
-fn check_copy(copy: &Path, key: &Key) -> Result<(), OpenError> {
+pub fn check_copy(copy: &Path, key: &Key) -> Result<(), OpenError> {
     let healthy: String = open_checked(copy, key)?
         .query_row("PRAGMA integrity_check", [], |row| row.get(0))
         .map_err(|error| sqlite_error(&error))?;

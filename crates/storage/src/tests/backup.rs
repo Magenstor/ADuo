@@ -35,7 +35,7 @@ impl Setup {
     }
 
     fn weekly(&self, now: DateTime) -> PathBuf {
-        assert!(self.backups().back_up_if_due(now).unwrap().made);
+        assert!(self.backups().back_up_if_due(now).made.unwrap());
         self.backups().weekly().unwrap()[0].path.clone()
     }
 
@@ -113,7 +113,7 @@ fn there_is_one_copy_a_week_and_only_one_after_a_month() {
     let setup = Setup::new("weekly");
     let made = |days: i64| {
         let now = NOW.saturating_add(days.days());
-        setup.backups().back_up_if_due(now).unwrap().made
+        setup.backups().back_up_if_due(now).made.unwrap()
     };
     let days = [0, 0, 6, 7, 8, 13, 14, 44, 44, 45, 50, 51];
     assert_eq!(
@@ -140,9 +140,16 @@ fn a_copy_from_a_wrong_clock_does_not_stop_the_next_ones() {
     for year in 0..9 {
         setup.weekly(date(2090 + year, 1, 1).at(0, 0, 0, 0));
     }
-    let result = setup.backups().back_up_if_due(NOW).unwrap();
-    assert!(result.made);
-    assert!(setup.copies.0.join("aduo-2026-12-01-100000.db").exists());
+    let result = setup.backups().back_up_if_due(NOW);
+    assert!(result.made.unwrap());
+    for week in 1..8_i64 {
+        setup
+            .backups()
+            .back_up_if_due(NOW.saturating_add((week * 7).days()))
+            .made
+            .unwrap();
+    }
+    assert_eq!(setup.backups().weekly().unwrap().len(), 8 + 8);
 }
 
 #[test]
@@ -166,9 +173,8 @@ fn it_keeps_the_last_8_good_copies_and_every_one_it_can_not_open() {
     }
     let result = setup
         .backups()
-        .back_up_if_due(NOW.saturating_add(70.days()))
-        .unwrap();
-    assert!(result.made);
+        .back_up_if_due(NOW.saturating_add(70.days()));
+    assert!(result.made.unwrap());
     assert_eq!(result.unreadable.len(), 8);
     assert!(copies.iter().all(|copy| copy.exists()));
     assert!(foreign.exists());
@@ -181,8 +187,8 @@ fn a_recent_copy_that_got_damaged_is_reported_and_another_is_made() {
     let copy = setup.weekly(NOW);
     let damaged = flip_a_byte(&copy);
 
-    let result = setup.backups().back_up_if_due(NOW).unwrap();
-    assert!(result.made);
+    let result = setup.backups().back_up_if_due(NOW);
+    assert!(result.made.unwrap());
     let [(reported, OpenError::Damaged)] = &result.unreadable[..] else {
         panic!("it should report the copy");
     };
@@ -218,7 +224,7 @@ fn damaged_data_makes_no_copy_and_deletes_none() {
     flip_a_byte(&setup.data.database());
 
     let later = NOW.saturating_add(90.days());
-    let result = error(setup.backups().back_up_if_due(later));
+    let result = error(setup.backups().back_up_if_due(later).made);
     assert!(
         matches!(result, BackupError::Other(OpenError::Damaged)),
         "{result:?}"
@@ -231,12 +237,12 @@ fn without_its_folder_it_says_so_and_the_data_still_works() {
     let mut setup = Setup::new("no-folder");
     let folder = setup.copies.0.clone();
     fs::remove_dir_all(&folder).unwrap();
-    let result = error(setup.backups().back_up_if_due(NOW));
+    let result = error(setup.backups().back_up_if_due(NOW).made);
     assert!(matches!(result, BackupError::FolderMissing));
     assert!(!folder.exists());
 
     fs::write(&folder, "a file").unwrap();
-    let result = error(setup.backups().back_up_if_due(NOW));
+    let result = error(setup.backups().back_up_if_due(NOW).made);
     assert!(matches!(result, BackupError::FolderMissing));
     fs::remove_file(&folder).unwrap();
 
@@ -255,6 +261,8 @@ fn a_restore_brings_back_the_copy_and_can_be_reverted() {
     let new = setup.contents();
 
     let backups = setup.backups();
+    let read: rusqlite::Result<()> = setup.database.read(|_| Ok(()));
+    read.unwrap();
     let before = backups.restore(&mut setup.database, &copy, NOW).unwrap();
     assert_eq!(setup.contents(), old);
     assert_eq!(fs::read(&copy).unwrap(), copy_bytes);
@@ -377,6 +385,9 @@ fn a_copy_replaces_data_that_does_not_open_and_keeps_the_old_file() {
             .join(format!("aduo-unopened-2026-12-01-10000{case}.db"));
         assert_eq!(&fs::read(&aside).unwrap(), bytes, "{case}");
         assert!(!with_suffix(&path, "-journal").exists());
+        // SQLite itself discards the journal when it gets to read it.
+        let unread = bytes.len() < 4096;
+        assert!(!unread || with_suffix(&aside, "-journal").exists());
     }
 }
 
@@ -397,11 +408,14 @@ fn a_start_during_the_replacement_never_finds_the_database_missing() {
             }
             true
         });
-        for _ in 0..40 {
-            flip_a_byte(&path);
-            drop(backups.restore_unopened(&copy, NOW).unwrap());
-        }
+        let restores: Vec<_> = (0..40)
+            .map(|_| {
+                flip_a_byte(&path);
+                backups.restore_unopened(&copy, NOW).map(drop)
+            })
+            .collect();
         done.store(true, Relaxed);
+        assert!(restores.iter().all(Result::is_ok));
         assert!(watcher.join().unwrap());
     });
 }
@@ -422,6 +436,112 @@ fn a_copy_restores_on_a_mac_without_data_and_the_code_does_the_rest() {
     assert!(matches!(open(&path, &keys), Ok(Opening::NeedsRecoveryCode)));
     recover(&path, &keys, &fixture_key()).unwrap();
     assert!(matches!(open(&path, &keys), Ok(Opening::Opened(_))));
+}
+
+/// Every page keeps a valid signature, as when the disk loses one write.
+fn break_inside(path: &Path) {
+    open_checked(path, &fixture_key())
+        .unwrap()
+        .execute_batch(
+            "PRAGMA writable_schema = ON;
+            DELETE FROM sqlite_master WHERE name = 'movement_by_day'",
+        )
+        .unwrap();
+}
+
+#[test]
+fn data_that_opens_but_is_broken_inside_is_named_and_can_be_replaced() {
+    let setup = Setup::new("broken-inside");
+    let copy = setup.weekly(NOW);
+    let old = setup.contents();
+    let backups = setup.backups();
+    let path = setup.data.database();
+    drop(setup.database);
+    break_inside(&path);
+    let broken = fs::read(&path).unwrap();
+
+    let later = NOW.saturating_add(7.days());
+    let result = error(backups.back_up_if_due(later).made);
+    assert!(matches!(result, BackupError::Other(OpenError::Damaged)));
+    let mut database = open_with_key(&path, &fixture_key()).unwrap();
+    let result = error(backups.restore(&mut database, &copy, NOW));
+    assert!(matches!(result, BackupError::Other(OpenError::Damaged)));
+    drop(database);
+
+    let database = backups.restore_unopened(&copy, NOW).unwrap();
+    assert_eq!(contents(&database.connection), old);
+    let aside = path.with_file_name("aduo-unopened-2026-12-01-100000.db");
+    assert_eq!(fs::read(aside).unwrap(), broken);
+}
+
+#[test]
+fn a_copy_that_is_broken_inside_is_refused() {
+    let mut setup = Setup::new("copy-broken-inside");
+    let copy = setup.weekly(NOW);
+    break_inside(&copy);
+    let result = error(setup.backups().restore(&mut setup.database, &copy, NOW));
+    assert!(matches!(result, BackupError::BadCopy(OpenError::Damaged)));
+}
+
+#[test]
+fn data_of_a_newer_app_is_never_replaced() {
+    let setup = Setup::new("newer-data");
+    let copy = setup.weekly(NOW);
+    let path = setup.data.database();
+    let newer = "PRAGMA user_version = 99";
+    setup.database.connection.execute_batch(newer).unwrap();
+    let backups = setup.backups();
+    drop(setup.database);
+    let before = fs::read(&path).unwrap();
+
+    let result = error(backups.restore_unopened(&copy, NOW));
+    assert!(matches!(
+        result,
+        BackupError::Other(OpenError::NewerVersion)
+    ));
+    assert_eq!(fs::read(&path).unwrap(), before);
+}
+
+#[test]
+fn a_damaged_copy_is_reported_even_when_no_other_can_be_made() {
+    let setup = Setup::new("report-both");
+    let copy = setup.weekly(NOW);
+    flip_a_byte(&copy);
+    flip_a_byte(&setup.data.database());
+    for days in [0, 30] {
+        let now = NOW.saturating_add(days.days());
+        let result = setup.backups().back_up_if_due(now);
+        assert!(result.made.is_err());
+        assert_eq!(result.unreadable[0].0.path, copy);
+    }
+}
+
+#[test]
+fn copies_and_restores_at_once_wait_for_each_other() {
+    let mut setup = Setup::new("at-once");
+    add_tags(&mut setup.database, 1_000);
+    let copy = setup.copies.0.join("restored.db");
+    fs::rename(setup.weekly(NOW), &copy).unwrap();
+    let expected = setup.contents();
+    let backups = setup.backups();
+    thread::scope(|scope| {
+        for worker in 0..3_i64 {
+            let backups = &backups;
+            scope.spawn(move || {
+                for week in 1..6 {
+                    let now = NOW.saturating_add((week * 21 + worker * 7).days());
+                    backups.back_up_if_due(now).made.unwrap();
+                }
+            });
+        }
+        for _ in 0..10 {
+            backups.restore(&mut setup.database, &copy, NOW).unwrap();
+        }
+    });
+    assert_eq!(setup.contents(), expected);
+    for copy in backups.weekly().unwrap() {
+        assert_eq!(contents_of(&copy.path), expected);
+    }
 }
 
 #[test]
@@ -502,13 +622,13 @@ fn a_full_backup_folder_is_an_error_and_loses_nothing() {
     add_tags(&mut setup.database, 5_000);
     let disk = SmallDisk::new("full");
     let backups = Backups::new(&setup.data.database(), fixture_key(), &disk.mounted);
-    assert!(backups.back_up_if_due(NOW).unwrap().made);
+    assert!(backups.back_up_if_due(NOW).made.unwrap());
     let good = backups.weekly().unwrap();
 
     let later = NOW.saturating_add(7.days());
     for free in [0, 40_000, 400_000] {
         disk.leave(free);
-        let result = error(backups.back_up_if_due(later));
+        let result = error(backups.back_up_if_due(later).made);
         assert!(matches!(result, BackupError::DiskFull), "{result:?}");
         assert_eq!(backups.weekly().unwrap(), good);
         assert!(!disk.mounted.join("aduo-copy.new").exists());
@@ -517,7 +637,7 @@ fn a_full_backup_folder_is_an_error_and_loses_nothing() {
 
     setup.rename_tags("sigue");
     fs::remove_file(disk.mounted.join("ballast")).unwrap();
-    assert!(backups.back_up_if_due(later).unwrap().made);
+    assert!(backups.back_up_if_due(later).made.unwrap());
 }
 
 #[test]
@@ -590,7 +710,7 @@ fn endless_worker() {
     loop {
         now = now.saturating_add(7.days());
         match job.as_str() {
-            "back up" => drop(backups.back_up_if_due(now).unwrap()),
+            "back up" => drop(backups.back_up_if_due(now).made.unwrap()),
             _ => {
                 let mut database = open_with_key(&path, &fixture_key()).unwrap();
                 for copy in ["a.db", "b.db"] {
@@ -677,16 +797,20 @@ fn a_copy_cut_by_a_kill_never_counts_and_the_next_one_works() {
     let mut now = NOW;
     let mut cut = 0;
     for round in 0..10 {
-        let unfinished = folder.0.join("copies/aduo-copy.new");
+        let unfinished = || {
+            ["aduo.db.copy", "copies/aduo-copy.new"]
+                .iter()
+                .any(|file| folder.0.join(file).exists())
+        };
         let wait = Instant::now() + Duration::from_millis(100 + round * 10);
         kill_when(&folder, "back up", now, || {
             if round % 2 == 0 {
-                unfinished.exists()
+                unfinished()
             } else {
                 Instant::now() > wait
             }
         });
-        cut += u32::from(unfinished.exists());
+        cut += u32::from(unfinished());
         let copies = backups.weekly().unwrap();
         assert!(!copies.is_empty());
         for copy in &copies {
@@ -697,7 +821,7 @@ fn a_copy_cut_by_a_kill_never_counts_and_the_next_one_works() {
     assert!(cut > 0);
 
     let later = now.saturating_add(7.days());
-    assert!(backups.back_up_if_due(later).unwrap().made);
+    assert!(backups.back_up_if_due(later).made.unwrap());
     assert_eq!(contents_of(&backups.weekly().unwrap()[0].path), expected);
     assert_eq!(fs::read_dir(folder.0.join("copies")).unwrap().count(), 8);
 }

@@ -822,7 +822,7 @@ fn a_backup_restored_in_another_folder_gives_the_same_figures() {
     let key = ledger.keys.load().unwrap().unwrap();
     let code = key.recovery_code();
     let backups = Backups::new(&ledger.folder.join("aduo.db"), key, &ledger.folder);
-    assert!(backups.back_up_if_due(TODAY.at(9, 0, 0, 0)).unwrap().made);
+    assert!(backups.back_up_if_due(TODAY.at(9, 0, 0, 0)).made.unwrap());
     let copy = &backups.weekly().unwrap()[0].path;
     ledger.sql("UPDATE pot SET initial_cents = initial_cents + 1");
     assert_ne!(ledger.figures(TODAY, &december), before);

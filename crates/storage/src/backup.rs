@@ -1,5 +1,6 @@
 use std::{
-    fs, io,
+    fs::{self, File},
+    io,
     path::{Path, PathBuf},
 };
 
@@ -7,10 +8,13 @@ use jiff::{ToSpan as _, civil::DateTime};
 use rusqlite::ErrorCode;
 
 use crate::{
-    copy::{accept_copy, write_copy},
+    copy::{accept_copy, check_copy, write_copy},
     database::Database,
     key::Key,
-    open::{OpenError, ignore_missing, lock_folder, open_checked, open_with_key, with_suffix},
+    open::{
+        OpenError, ignore_missing, lock_folder, open_checked, open_with_key, remove_database,
+        with_suffix,
+    },
 };
 
 const DAYS_BETWEEN: i64 = 7;
@@ -18,6 +22,7 @@ const KEPT: usize = 8;
 
 const WEEKLY: &str = "aduo-%Y-%m-%d-%H%M%S.db";
 const BEFORE_RESTORE: &str = "aduo-before-restore-%Y-%m-%d-%H%M%S.db";
+const UNFINISHED: &str = "aduo-copy.new";
 const UNOPENED: &str = "aduo-unopened-%Y-%m-%d-%H%M%S.db";
 
 /// The copies of one database. `now` is always the local time.
@@ -37,7 +42,7 @@ pub struct Backup {
 
 pub struct WeeklyBackup {
     /// False when the last copy is recent and still good.
-    pub made: bool,
+    pub made: Result<bool, BackupError>,
     /// Copies that do not open any more. They are never deleted or replaced: tell the user.
     pub unreadable: Vec<(Backup, OpenError)>,
 }
@@ -48,7 +53,7 @@ pub enum BackupError {
     /// Moved, deleted, or on a disk that is not connected. It is never created again.
     #[error("the backup folder is missing")]
     FolderMissing,
-    /// The disk of the backup folder when backing up, and the one of the data when restoring.
+    /// The disk of the data, or also the one of the backup folder when backing up.
     #[error("the disk is full")]
     DiskFull,
     /// The copy is the problem. The data and the other copies are as they were.
@@ -88,33 +93,44 @@ impl Backups {
     ///
     /// Then it deletes the oldest copies, but only the ones that open and have 8 newer ones that
     /// open too.
-    pub fn back_up_if_due(&self, now: DateTime) -> Result<WeeklyBackup, BackupError> {
+    pub fn back_up_if_due(&self, now: DateTime) -> WeeklyBackup {
+        let mut unreadable = Vec::new();
+        let made = self
+            .make_weekly(now, &mut unreadable)
+            .map_err(|error| match self.weekly() {
+                Err(BackupError::FolderMissing) => BackupError::FolderMissing,
+                _ => error,
+            });
+        WeeklyBackup { made, unreadable }
+    }
+
+    fn make_weekly(
+        &self,
+        now: DateTime,
+        unreadable: &mut Vec<(Backup, OpenError)>,
+    ) -> Result<bool, BackupError> {
         let _lock = lock_folder(&self.database)?;
         let today = now.date();
         let week_ago = today.saturating_sub(DAYS_BETWEEN.days());
-        let (recent, others): (Vec<_>, Vec<_>) = self
+        let (from_the_future, past): (Vec<_>, Vec<_>) = self
             .weekly()?
             .into_iter()
-            .partition(|copy| copy.taken.date() > week_ago && copy.taken.date() <= today);
+            .partition(|copy| copy.taken.date() > today);
+        let (recent, old): (Vec<_>, Vec<_>) = past
+            .into_iter()
+            .partition(|copy| copy.taken.date() > week_ago);
 
-        let (good, mut unreadable) = self.check(recent);
-        if !good.is_empty() {
-            return Ok(WeeklyBackup {
-                made: false,
-                unreadable,
-            });
+        if !self.check(recent, unreadable).is_empty() {
+            return Ok(false);
         }
-        self.save(&self.folder, WEEKLY, now)?;
-
-        let (good, more_unreadable) = self.check(others);
-        unreadable.extend(more_unreadable);
+        let saved = self.save_weekly(now);
+        self.check(from_the_future, unreadable);
+        let good = self.check(old, unreadable);
+        saved?;
         for old in good.iter().skip(KEPT - 1) {
             let _ = fs::remove_file(&old.path);
         }
-        Ok(WeeklyBackup {
-            made: true,
-            unreadable,
-        })
+        Ok(true)
     }
 
     /// The copies in the backup folder, newest first.
@@ -157,10 +173,14 @@ impl Backups {
         let _lock = lock_folder(&self.database)?;
         self.with_staged(copy, |staged| {
             match open_with_key(&self.database, &self.key) {
-                Ok(mut current) => {
-                    self.replace_data(&mut current, staged, now)?;
-                    Ok(current)
-                }
+                Ok(mut current) => match self.replace_data(&mut current, staged, now) {
+                    Ok(_) => Ok(current),
+                    Err(BackupError::Other(OpenError::Damaged)) => {
+                        drop(current);
+                        self.replace_file(staged, now)
+                    }
+                    Err(error) => Err(error),
+                },
                 Err(error) if can_be_replaced(&error) => self.replace_file(staged, now),
                 Err(error) => Err(error.into()),
             }
@@ -211,7 +231,9 @@ impl Backups {
         staged: &Path,
         now: DateTime,
     ) -> Result<PathBuf, BackupError> {
-        let before = self.save(self.data_folder()?, BEFORE_RESTORE, now)?;
+        let new = self.checked_copy()?;
+        let before = free_name(self.data_folder()?, BEFORE_RESTORE, now)?;
+        fs::rename(new, &before)?;
         current.replace_with(&open_checked(staged, &self.key)?)?;
         Ok(before)
     }
@@ -233,29 +255,48 @@ impl Backups {
         ignore_missing(fs::hard_link(&self.database, &aside))
     }
 
-    fn save(&self, folder: &Path, format: &str, now: DateTime) -> Result<PathBuf, BackupError> {
-        let new = folder.join("aduo-copy.new");
+    fn checked_copy(&self) -> Result<PathBuf, BackupError> {
+        let new = with_suffix(&self.database, ".copy");
         write_copy(&self.database, &self.key, &new)?;
-        let name = free_name(folder, format, now)?;
-        accept_copy(&new, &self.key, &name).map_err(|error| {
+        if let Err(error) = check_copy(&new, &self.key) {
+            remove_database(&new)?;
             // SQLCipher copies a damaged page without an error, so the data can be the problem.
-            match open_checked(&self.database, &self.key) {
-                Ok(_) => BackupError::BadCopy(error),
+            return Err(match check_copy(&self.database, &self.key) {
+                Ok(()) => BackupError::BadCopy(error),
                 Err(own) => own.into(),
-            }
-        })?;
-        Ok(name)
+            });
+        }
+        Ok(new)
     }
 
-    fn check(&self, copies: Vec<Backup>) -> (Vec<Backup>, Vec<(Backup, OpenError)>) {
-        let (mut good, mut unreadable) = (Vec::new(), Vec::new());
+    /// The database is free again before the backup disk is used: that one can be slow or hang.
+    fn save_weekly(&self, now: DateTime) -> Result<(), BackupError> {
+        let local = self.checked_copy()?;
+        let new = self.folder.join(UNFINISHED);
+        let moved = remove_database(&new)
+            .and_then(|()| fs::copy(&local, &new))
+            .and_then(|_| File::open(&new)?.sync_all())
+            .and_then(|()| free_name(&self.folder, WEEKLY, now));
+        remove_database(&local)?;
+        match moved {
+            Ok(name) => accept_copy(&new, &self.key, &name).map_err(BackupError::BadCopy),
+            Err(error) => {
+                // The first error is the one that explains what happened.
+                let _ = remove_database(&new);
+                Err(error.into())
+            }
+        }
+    }
+
+    fn check(&self, copies: Vec<Backup>, unreadable: &mut Vec<(Backup, OpenError)>) -> Vec<Backup> {
+        let mut good = Vec::new();
         for copy in copies {
             match open_checked(&copy.path, &self.key) {
                 Ok(_) => good.push(copy),
                 Err(error) => unreadable.push((copy, error)),
             }
         }
-        (good, unreadable)
+        good
     }
 
     fn data_folder(&self) -> io::Result<&Path> {
@@ -269,7 +310,7 @@ fn can_be_replaced(error: &OpenError) -> bool {
     match error {
         OpenError::Damaged
         | OpenError::WrongKey
-        | OpenError::Database(ErrorCode::SystemIoFailure) => true,
+        | OpenError::Database(ErrorCode::SystemIoFailure | ErrorCode::ConstraintViolation) => true,
         OpenError::File(error) => error.kind() == io::ErrorKind::NotFound,
         _ => false,
     }
