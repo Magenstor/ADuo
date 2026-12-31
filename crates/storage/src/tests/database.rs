@@ -66,7 +66,62 @@ fn undo_brings_back_every_table() {
 
         assert!(database.undo().unwrap());
         assert_eq!(visible(&database), before, "{table}");
+
+        let date = "'2020-01-01T08:00:00.000Z'";
+        let has_archive =
+            format!("SELECT 1 FROM pragma_table_info('{table}') WHERE name = 'archived_at'");
+        let archive = if rows(&database.connection, &has_archive).is_empty() {
+            String::new()
+        } else {
+            format!(", archived_at = {date}")
+        };
+        run(
+            &mut database,
+            &format!("UPDATE {table} SET created_at = {date}{archive}"),
+        )
+        .unwrap();
+        assert_ne!(visible(&database), before);
+        database.undo().unwrap();
+        assert_eq!(visible(&database), before, "{table}");
     }
+}
+
+#[test]
+fn a_write_that_changes_nothing_keeps_the_last_undo() {
+    let (_folder, mut database) = with_sample("undo-noop");
+    let before = visible(&database);
+    run(&mut database, NEW_TAG).unwrap();
+    run(
+        &mut database,
+        "UPDATE tag SET name = 'x' WHERE name = 'missing'",
+    )
+    .unwrap();
+
+    assert!(database.undo().unwrap());
+    assert_eq!(visible(&database), before);
+}
+
+#[test]
+fn a_database_with_tables_of_sqlite_itself_opens_again() {
+    let (folder, mut database) = with_sample("analyze");
+    run(&mut database, "ANALYZE").unwrap();
+    drop(database);
+    open_with_key(&folder.database(), &fixture_key()).unwrap();
+}
+
+#[test]
+fn a_change_happens_at_the_current_time() {
+    let (_folder, mut database) = with_sample("now");
+    let close: bool = database
+        .write(|change| {
+            change.query_row(
+                "SELECT abs(julianday('now') - julianday(?1)) * 86400 < 60",
+                [change.now()],
+                |row| row.get(0),
+            )
+        })
+        .unwrap_or_else(|error: rusqlite::Error| panic!("{error}"));
+    assert!(close);
 }
 
 #[test]

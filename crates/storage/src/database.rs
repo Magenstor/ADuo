@@ -33,7 +33,7 @@ impl Database {
         Ok(Self { connection })
     }
 
-    /// Runs queries. SQLite refuses to write here.
+    /// Runs queries. SQLite refuses to write rows here, as long as they do not change a `PRAGMA`.
     pub fn read<T, E: From<rusqlite::Error>>(
         &self,
         queries: impl FnOnce(&Connection) -> Result<T, E>,
@@ -45,13 +45,23 @@ impl Database {
     /// Saves everything `change` writes, or nothing if it returns an error.
     ///
     /// Everything inside is undone together. Rows are never removed: set `deleted_at`.
+    /// `change` only writes rows: no `COMMIT`, `PRAGMA` or changes of tables.
     pub fn write<T, E: From<rusqlite::Error>>(
         &mut self,
         change: impl FnOnce(&Change) -> Result<T, E>,
     ) -> Result<T, E> {
         self.transact(|open| {
-            open.execute("DELETE FROM undo_step", [])?;
-            change(open)
+            let previous: i64 =
+                open.query_row("SELECT coalesce(max(id), 0) FROM undo_step", [], |row| {
+                    row.get(0)
+                })?;
+            let result = change(open)?;
+            open.execute(
+                "DELETE FROM undo_step
+                WHERE id <= ?1 AND EXISTS (SELECT 1 FROM undo_step WHERE id > ?1)",
+                [previous],
+            )?;
+            Ok(result)
         })
     }
 
@@ -99,7 +109,9 @@ fn record_undo_steps(connection: &Connection) -> rusqlite::Result<()> {
     connection
         .execute_batch("CREATE TEMP TABLE undo_step (id INTEGER PRIMARY KEY, sql TEXT NOT NULL)")?;
     let tables: Vec<String> = connection
-        .prepare("SELECT name FROM main.sqlite_master WHERE type = 'table'")?
+        .prepare(
+            "SELECT name FROM main.sqlite_master WHERE type = 'table' AND name NOT GLOB 'sqlite_*'",
+        )?
         .query_map([], |row| row.get(0))?
         .collect::<Result<_, _>>()?;
     for table in tables {

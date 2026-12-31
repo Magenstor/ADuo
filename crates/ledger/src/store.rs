@@ -1,4 +1,4 @@
-//! Queries and writes of accounts, pots and movements. Nothing here returns deleted data.
+//! Queries and writes of accounts, pots and movements. No query lists or adds up deleted rows.
 //!
 //! The writes take an open [`Change`], so a feature can save several things that are undone
 //! together.
@@ -25,6 +25,8 @@ mod tests;
 pub enum StoreError {
     #[error("the movement does not exist or was deleted")]
     NoMovement,
+    #[error("the movement uses something that was deleted")]
+    UsesDeleted,
     #[error(transparent)]
     Overflow(#[from] Overflow),
     #[error("a saved row breaks the rules of the ledger")]
@@ -49,6 +51,7 @@ impl From<rusqlite::Error> for StoreError {
 /// Adds the movement, or replaces the one with the same id.
 pub fn save_movement(change: &Change, movement: &Movement) -> Result<(), StoreError> {
     let row = MovementRow::from(&movement.kind);
+    refuse_deleted(change, &row)?;
     let id = movement.id.0.to_string();
     let saved = change
         .prepare(
@@ -83,6 +86,30 @@ pub fn save_movement(change: &Change, movement: &Movement) -> Result<(), StoreEr
         return Err(StoreError::NoMovement);
     }
     save_tags(change, &id, row.tags)
+}
+
+fn refuse_deleted(change: &Change, row: &MovementRow) -> Result<(), StoreError> {
+    let used = [
+        ("pot", Some(row.pot.0)),
+        ("pot", row.to_pot.map(|pot| pot.0)),
+        ("category", row.category.map(|category| category.0)),
+        ("person", row.person.map(|person| person.0)),
+    ]
+    .into_iter()
+    .chain(row.tags.iter().map(|tag| ("tag", Some(tag.0))));
+    for (table, id) in used {
+        let deleted: bool = change.query_row(
+            &format!(
+                "SELECT EXISTS (SELECT 1 FROM {table} WHERE id = ?1 AND deleted_at IS NOT NULL)"
+            ),
+            [id.map(|id| id.to_string())],
+            |row| row.get(0),
+        )?;
+        if deleted {
+            return Err(StoreError::UsesDeleted);
+        }
+    }
+    Ok(())
 }
 
 fn save_tags(change: &Change, movement: &str, tags: &[TagId]) -> Result<(), StoreError> {

@@ -118,16 +118,17 @@ La base rechaza una fila imposible, como un traspaso sin destino o un cargo regi
 
 | Función | Qué hace |
 |---|---|
-| `read` | Da una conexión para consultar. SQLite rechaza cualquier escritura |
+| `read` | Da una conexión para consultar. SQLite rechaza cambiar filas o tablas |
 | `write` | Abre una transacción y ejecuta un cambio. Si algo falla, no queda nada guardado |
 | `undo` | Deshace el último cambio entero. Responde si había algo que deshacer |
 
 - **Las escrituras de cada `store.rs` reciben el cambio abierto.** Así, varias pueden ir en un solo `write`, aunque sean de funcionalidades distintas, y se guardan y se deshacen juntas.
-- **Deshacer no necesita código en cada funcionalidad.** La base apunta, por cada fila que cambia, cómo devolverla a su estado anterior. Vale para todas las tablas, también las que lleguen después.
+- **Deshacer no necesita código en cada funcionalidad.** La base apunta, por cada fila que cambia, cómo devolverla a su estado anterior. Vale para todas las tablas de datos, también las que lleguen después.
 - **Las notas para deshacer están solo en memoria.** Al cerrar la app se pierden: el último cambio de ayer no se puede deshacer hoy.
-- **Un cambio que falla no toca las notas:** el anterior se puede seguir deshaciendo.
+- **Un cambio que falla, o que no cambia ninguna fila, no toca las notas:** el anterior se puede seguir deshaciendo.
 - **Deshacer también es un cambio.** Las filas recuperan sus datos con un `updated_at` nuevo, y las que se habían añadido reciben un `deleted_at`. Así la sincronización del sprint 2 lo verá.
-- **Ninguna fila se puede borrar de verdad.** La base rechaza `DELETE` e `INSERT OR REPLACE`.
+- **Las filas no se borran.** La base rechaza `DELETE` e `INSERT OR REPLACE`.
+- **Un `store.rs` solo lee y escribe filas.** No usa `COMMIT`, `ROLLBACK`, `PRAGMA` ni cambia tablas: eso se salta la transacción y el deshacer, y nada lo impide.
 
 `crates/ledger/src/sample.rs` crea datos inventados. Solo se compila en las pruebas o con la opción `sample` del crate, que la app instalada nunca activa.
 

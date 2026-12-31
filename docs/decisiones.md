@@ -177,7 +177,7 @@ De sus funciones opcionales solo se activa `std`. Las dos estaban ya en `Cargo.l
 - **La base comprueba cada fila**, además de `model.rs`. Un error de programación no puede guardar un dato imposible.
 - **Un límite de presupuesto vale desde un mes** hasta la siguiente fila de su categoría. Así, cambiarlo no altera los meses anteriores.
 - **Un cargo fijo guarda su día aparte** de la próxima fecha. Así, uno del 31 vuelve al 31 después de febrero.
-- **Los índices para ir más rápido** llegan con las consultas de [#38](https://github.com/Magenstor/ADuo/issues/38), cuando se puedan medir. Solo hay índices que impiden duplicados.
+- **Los índices para ir más rápido** llegan con las consultas de [#38](https://github.com/Magenstor/ADuo/issues/38), cuando se puedan medir. Aquí solo hay índices que impiden duplicados. Los demás están en la decisión 19.
 
 ## 19. Escribir, deshacer e índices
 
@@ -186,7 +186,7 @@ De sus funciones opcionales solo se activa `std`. Las dos estaban ya en `Cargo.l
 - **Deshacer usa disparadores temporales de SQLite.** Apuntan en memoria la instrucción que devuelve cada fila a su estado anterior.
 - **Solo se deshace el último cambio desde que se abrió la app.** Guardarlo en el archivo pediría otra tabla para algo que se usa segundos después de equivocarse.
 - **El diario de SQLite sigue siendo el normal, sin WAL.** WAL sirve para leer mientras se escribe con varias conexiones, y la app usa una. Además deja archivos que complican las copias.
-- **La migración 2 añade tres índices.** Sin ellos ninguna consulta pasa del límite de 100 ms con 50.000 movimientos, pero la más lenta se queda en 78 y una pantalla hace varias. Con ellos, los saldos pasan de 53 ms a 17, y las listas y sumas de un mes, de unos 19 a menos de 1. A cambio, sumar todo el historial sube de unos 20 a 27.
+- **La migración 2 añade tres índices.** Sin ellos ninguna consulta pasa del límite de 100 ms con 50.000 movimientos, pero la más lenta se queda en 78 y una pantalla hace varias. Con ellos, los saldos pasan de 53 ms a 17, y las listas y sumas de un mes, de unos 19 a menos de 1. A cambio, sumar todo el historial sube de unos 20 a 27, y el archivo de 17 MB a 30.
 - **`uuid` activa su opción `v7`** para crear identificadores. Usa `getrandom`, que ya estaba en `Cargo.lock`.
 
 | Otra forma de deshacer | Por qué no |

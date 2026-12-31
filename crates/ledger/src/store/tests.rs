@@ -476,6 +476,148 @@ fn a_deleted_movement_cannot_be_saved_or_deleted_again() {
 }
 
 #[test]
+fn a_movement_cannot_use_deleted_data() {
+    for table in ["pot", "category", "tag", "person"] {
+        let mut ledger = Ledger::with_sample(200);
+        let movements: Vec<_> = ledger.movements();
+        let uses_table = |movement: &&Movement| match &movement.kind {
+            MovementKind::Expense(it) => {
+                it.category.is_some() && !it.tags.is_empty() && it.cost.share().is_some()
+            }
+            _ => false,
+        };
+        let movement = movements.iter().find(uses_table).unwrap();
+        ledger.sql(&format!(
+            "UPDATE {table} SET deleted_at = '2026-12-25T08:00:00.000Z'"
+        ));
+        let copy = Movement {
+            id: MovementId(Uuid::now_v7()),
+            ..movement.clone()
+        };
+        let saved = ledger.database.write(|change| save_movement(change, &copy));
+        assert_eq!(saved, Err(StoreError::UsesDeleted), "{table}");
+    }
+
+    let mut ledger = Ledger::with_sample(0);
+    let ids = Ids::of(&ledger);
+    let transfer = ids.movement(
+        MovementId(Uuid::now_v7()),
+        &Draft {
+            kind: 3,
+            pot: 0,
+            other: 1,
+            cents: 100,
+            owed: 1,
+            day: 1,
+            tags: vec![],
+        },
+    );
+    ledger.sql(&format!(
+        "UPDATE pot SET deleted_at = '2026-12-25T08:00:00.000Z' WHERE id = '{}'",
+        ids.pots[1]
+    ));
+    let saved = ledger
+        .database
+        .write(|change| save_movement(change, &transfer));
+    assert_eq!(saved, Err(StoreError::UsesDeleted));
+}
+
+#[test]
+fn every_write_stamps_the_rows_it_touches() {
+    let mut ledger = Ledger::with_sample(0);
+    let ids = Ids::of(&ledger);
+    let id = MovementId(Uuid::now_v7());
+    let draft = |tags| Draft {
+        kind: 0,
+        pot: 0,
+        other: 1,
+        cents: 100,
+        owed: 1,
+        day: 1,
+        tags,
+    };
+    let old = "2026-12-01T08:00:00.000Z";
+    let stamps = |ledger: &Ledger, table: &str| -> Vec<(String, String)> {
+        ledger.read(|data| {
+            Ok(data
+                .prepare(&format!("SELECT created_at, updated_at FROM {table}"))?
+                .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+                .collect::<Result<_, _>>()?)
+        })
+    };
+    let age = format!(
+        "UPDATE movement SET created_at = '{old}', updated_at = '{old}';
+        UPDATE movement_tag SET created_at = '{old}', updated_at = '{old}'"
+    );
+    let assert_stamped = |ledger: &Ledger, table: &str| {
+        let [(created, updated)] = &stamps(ledger, table)[..] else {
+            panic!("one row in {table}");
+        };
+        assert_eq!(created, old, "{table}");
+        assert_ne!(updated, old, "{table}");
+    };
+
+    let tagged = ids.movement(id, &draft(vec![0]));
+    ledger
+        .database
+        .write(|change| save_movement(change, &tagged))
+        .unwrap();
+    ledger.sql(&age);
+    let untagged = ids.movement(id, &draft(vec![]));
+    ledger
+        .database
+        .write(|change| save_movement(change, &untagged))
+        .unwrap();
+    assert_stamped(&ledger, "movement");
+    assert_stamped(&ledger, "movement_tag");
+
+    ledger.sql(&age);
+    ledger
+        .database
+        .write(|change| delete_movement(change, id))
+        .unwrap();
+    assert_stamped(&ledger, "movement");
+}
+
+#[test]
+fn lists_come_in_the_order_of_the_screen() {
+    let mut ledger = Ledger::with_sample(200);
+    let movements = ledger.movements();
+    assert!(movements.is_sorted_by(|a, b| (a.date, a.id.0) > (b.date, b.id.0)));
+    let by_category = ledger.read(|data| spending_by_category(data, &ALWAYS));
+    assert!(by_category.is_sorted_by(|a, b| a.1 >= b.1));
+
+    let mut pot_ids: Vec<_> = ledger.read(pots).iter().map(|pot| pot.id).collect();
+    let mut account_ids: Vec<_> = ledger.read(accounts).iter().map(|it| it.id).collect();
+    ledger.sql("UPDATE pot SET position = -position; UPDATE account SET position = 0");
+    for (position, id) in (1..).zip(account_ids.iter().rev()) {
+        ledger.sql(&format!(
+            "UPDATE account SET position = {position} WHERE id = '{}'",
+            id.0
+        ));
+    }
+    pot_ids.reverse();
+    account_ids.reverse();
+    let figures = ledger.figures(TODAY, &ALWAYS);
+    assert!(
+        ledger
+            .read(pots)
+            .iter()
+            .map(|pot| pot.id)
+            .eq(pot_ids.clone())
+    );
+    assert!(figures.pots.iter().map(|(id, _)| *id).eq(pot_ids));
+    assert!(
+        ledger
+            .read(accounts)
+            .iter()
+            .map(|it| it.id)
+            .eq(account_ids.clone())
+    );
+    assert!(figures.accounts.iter().map(|(id, _)| *id).eq(account_ids));
+}
+
+#[test]
 fn a_repeated_tag_is_saved_once() {
     let mut ledger = Ledger::with_sample(0);
     let ids = Ids::of(&ledger);
