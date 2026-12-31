@@ -210,3 +210,19 @@ De sus funciones opcionales solo se activa `std`. Las dos estaban ya en `Cargo.l
 |---|---|
 | Restaurar cambiando el archivo por otro | La conexión abierta seguiría escribiendo en el archivo viejo, y esos datos se perderían. Solo se usa si la base no se abre |
 | Borrar las copias por fecha, sin abrirlas | Con las 8 últimas dañadas, borraría la única buena |
+
+## 22. Kani para demostrar que repartir no pierde céntimos
+
+**31 de diciembre de 2026.** Entra con [#86](https://github.com/Magenstor/ADuo/issues/86). El propietario autoriza instalar Kani 0.69.0 en su Mac. Es una herramienta de desarrollo: la app no gana ninguna librería.
+
+- **Una prueba mira algunos importes. Kani los examina todos a la vez**, dentro de un límite. Con un error que perdía céntimos solo en 43.219,87 €, las 19 pruebas de `money` siguieron en verde y Kani lo encontró.
+- **La suma de las partes se demuestra hasta un millón de euros, en positivo y en negativo, y de 1 a 12 partes.** El límite es de tiempo: todo tarda unos 45 segundos en un Mac M1. Sumar, restar y cambiar de signo se demuestran para cualquier importe.
+- **Se ejecuta a mano, con `just prove-money`.** Llevarlo a la integración continua es otra decisión.
+
+La skill [`verify-money`](../.agents/skills/verify-money/SKILL.md) detalla qué queda cubierto y qué no.
+
+| Opción | Por qué no |
+|---|---|
+| Solo las pruebas de propiedades | Prueban casos al azar, y un fallo en un importe concreto se les escapa |
+| Añadir un programa como Bitwuzla o Z3 para cubrir importes mayores | Es otra instalación, y un millón de euros sobra para esta app |
+| Cambiar `split` para que se demuestre antes | Tocar el código que calcula el dinero solo para la herramienta |
