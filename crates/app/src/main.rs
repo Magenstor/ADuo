@@ -3,52 +3,50 @@
 mod example;
 #[cfg(debug_assertions)]
 mod gallery;
+mod icons;
 mod log;
+mod shell;
 mod state;
 
 use std::{sync::Arc, time::Duration};
 
 use gpui_kit::{
     App, AppContext as _, Entity, TitlebarOptions, WindowBounds, WindowOptions,
-    component::TitleBar, px, size,
+    component::TitleBar, point, px, size,
 };
 
-use crate::{
-    example::{store::Store, view::ExampleView},
-    state::AppState,
-};
+use crate::{example::store::Store, icons::Icons, shell::Shell, state::AppState};
 
 /// How long the example save takes, to prove that the window does not freeze.
 const EXAMPLE_DELAY: Duration = Duration::from_secs(2);
 
 fn main() {
     log::install();
-    gpui_kit::application()
-        .with_assets(gpui_kit::assets::Assets)
-        .run(|cx| {
-            gpui_kit::init(cx);
-            ui::theme::apply(cx);
-            #[cfg(debug_assertions)]
-            gallery::init(cx);
-            let state = cx.new(|_| AppState::new(Arc::new(Store::new(EXAMPLE_DELAY))));
-            quit_after_last_window(&state, App::quit, cx);
+    gpui_kit::application().with_assets(Icons).run(|cx| {
+        gpui_kit::init(cx);
+        ui::theme::apply(cx);
+        shell::init(cx);
+        #[cfg(debug_assertions)]
+        gallery::init(cx);
+        let state = cx.new(|_| AppState::new(Arc::new(Store::new(EXAMPLE_DELAY))));
+        quit_after_last_window(&state, App::quit, cx);
 
-            let opening = gpui_kit::open_window(window_options(cx), cx, move |window, cx| {
-                cx.new(|cx| ExampleView::new(state, window, cx))
-            });
-            cx.spawn(async move |cx| {
-                let opened = opening.await.is_ok();
-                cx.update(|cx| {
-                    if opened {
-                        cx.activate(true);
-                    } else {
-                        tracing::error!("the window did not open");
-                        cx.quit();
-                    }
-                });
-            })
-            .detach();
+        let opening = gpui_kit::open_window(window_options(cx), cx, move |window, cx| {
+            cx.new(|cx| Shell::new(state, window, cx))
         });
+        cx.spawn(async move |cx| {
+            let opened = opening.await.is_ok();
+            cx.update(|cx| {
+                if opened {
+                    cx.activate(true);
+                } else {
+                    tracing::error!("the window did not open");
+                    cx.quit();
+                }
+            });
+        })
+        .detach();
+    });
 }
 
 fn window_options(cx: &App) -> WindowOptions {
@@ -57,6 +55,7 @@ fn window_options(cx: &App) -> WindowOptions {
         window_min_size: Some(size(px(1000.), px(600.))),
         titlebar: Some(TitlebarOptions {
             title: Some("ADuo".into()),
+            traffic_light_position: Some(point(px(28.), px(35.))),
             ..TitleBar::title_bar_options()
         }),
         ..TitleBar::window_options()
