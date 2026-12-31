@@ -98,6 +98,7 @@ fn every_text_reaches_aa_on_every_surface_it_uses() {
         let surface = over(fill, floating_over_white_text);
         pairs.push(("ink", color::INK, "the sidebar and the island", surface));
     }
+    pairs.push(("muted", color::MUTED, "the light", color::LIGHT));
     let menu_row = over(color::FILL, color::MENU);
     pairs.push(("muted", color::MUTED, "a menu row", menu_row));
     for fill in [color::DANGER_HOVER, color::DANGER_PRESSED] {

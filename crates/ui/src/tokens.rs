@@ -29,7 +29,7 @@ pub mod color {
     pub const DANGER_PRESSED: Rgba = FILL_ON_GLASS_PRESSED;
 
     pub const CLEAR: Rgba = translucent(WINDOW, 0.);
-    pub const LIGHT: Rgba = solid(0x00, 0x4c, 0xa6);
+    pub const LIGHT: Rgba = solid(0x00, 0x39, 0x75);
     pub const GLASS: Rgba = translucent(solid(38, 38, 40), 0.86);
     pub const GLASS_BORDER: Rgba = translucent(INK, 0.17);
     pub const SCRIM: Rgba = translucent(WINDOW, 0.5);
