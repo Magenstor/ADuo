@@ -188,6 +188,9 @@ async fn escape_closes_the_entry_and_the_focus_goes_back(cx: &mut TestAppContext
 async fn the_island_works_with_only_the_keyboard(cx: &mut TestAppContext) {
     let screen = Screen::open(cx).await;
     screen.update(cx, |window, cx| {
+        window.press("2", cx);
+        window.press("tab", cx);
+        assert!(is_focused(window, "Resumen"), "Tab starts at the left");
         window.press("shift-tab", cx);
         assert!(is_focused(window, "available"));
         window.press("enter", cx);

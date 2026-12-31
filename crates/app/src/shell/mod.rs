@@ -240,6 +240,7 @@ impl Render for Shell {
                     .bg(color::CLEAR)
                     .border_b_0(),
             )
+            .child(self.render_sidebar(window, cx))
             .child(
                 div()
                     .absolute()
@@ -249,7 +250,6 @@ impl Render for Shell {
                     .right_0()
                     .child(self.render_page(is_wide)),
             )
-            .child(self.render_sidebar(window, cx))
             .child(
                 h_flex()
                     .absolute()
