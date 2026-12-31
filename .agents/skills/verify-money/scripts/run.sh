@@ -48,9 +48,9 @@ if [ -z "$failed" ]; then
     echo "FAILED: Kani did not finish. Log: $out/log.txt" >&2
     exit 1
 fi
-undecided=$(awk '/Checking harness proofs::/ { sub(/.*proofs::/, ""); sub(/\.\.\..*/, ""); name[thread] = $0 }
-    { thread = $2 }
-    /timed out/ { print name[$2] }' "$out/log.txt")
+undecided=$(awk '{ thread = $2 }
+    /Checking harness proofs::/ { sub(/.*proofs::/, ""); sub(/\.\.\..*/, ""); name[thread] = $0 }
+    /timed out/ { print name[thread] }' "$out/log.txt")
 
 explained=no
 for check in $failed; do
@@ -65,11 +65,10 @@ for check in $failed; do
     values=$(awk '/let concrete_vals/ { on = 1; next } /^ *\];/ { if (on) exit } on && $1 == "//" { print $2 }' "$out/example.txt")
     [ -n "$values" ] || continue
     explained=yes
-    # shellcheck disable=SC2086
     if build_explain; then
-        "$out/explain" "$check" $values | sed 's/^/    /'
+        printf '%s\n' "$values" | xargs "$out/explain" "$check" | sed 's/^/    /'
     else
-        echo "    explain.rs did not build. The values that break it are:" $values
+        echo "    explain.rs did not build. The values that break it are: $(echo "$values" | xargs)"
     fi
 done
 echo "$summary Log: $out/log.txt"

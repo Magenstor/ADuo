@@ -224,5 +224,5 @@ La skill [`verify-money`](../.agents/skills/verify-money/SKILL.md) detalla qué 
 | Opción | Por qué no |
 |---|---|
 | Solo las pruebas de propiedades | Prueban casos al azar, y un fallo en un importe concreto se les escapa |
-| Añadir un programa como Bitwuzla o Z3 para cubrir importes mayores | Es otra instalación, y un millón de euros sobra para esta app |
+| Añadir un programa como Bitwuzla o Z3 para intentar cubrir importes mayores | Es otra instalación, no se ha probado y un millón de euros sobra para esta app |
 | Cambiar `split` para que se demuestre antes | Tocar el código que calcula el dinero solo para la herramienta |
