@@ -29,6 +29,10 @@ code: layers
     cargo nextest run --locked --workspace --no-tests=pass
     cargo test --locked --workspace --doc
 
+# Prove that money never loses a cent. Needs Kani: see .agents/skills/verify-money
+prove-money:
+    .agents/skills/verify-money/scripts/run.sh
+
 # Vulnerable, abandoned or badly licensed libraries
 deny:
     cargo deny --locked check
