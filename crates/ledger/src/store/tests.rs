@@ -9,7 +9,7 @@ use std::{
 
 use jiff::civil::date;
 use proptest::prelude::*;
-use storage::{Database, Key, KeyStore, KeychainUnavailable, Opening, open};
+use storage::{Backups, Database, Key, KeyStore, KeychainUnavailable, Opening, open};
 
 use super::*;
 use crate::{model, sample};
@@ -810,4 +810,29 @@ fn every_screen_query_is_fast_with_50_000_movements() {
     report("save an expense and read the balances", save);
     report("undo it", undo);
     assert!(slowest < Duration::from_millis(100), "{slowest:?}");
+}
+
+#[test]
+fn a_backup_restored_in_another_folder_gives_the_same_figures() {
+    let mut ledger = Ledger::with_sample(500);
+    let december = date(2026, 12, 1)..=date(2026, 12, 31);
+    let before = ledger.figures(TODAY, &december);
+    let movements = ledger.movements();
+
+    let key = ledger.keys.load().unwrap().unwrap();
+    let code = key.recovery_code();
+    let backups = Backups::new(&ledger.folder.join("aduo.db"), key, &ledger.folder);
+    assert!(backups.back_up_if_due(TODAY.at(9, 0, 0, 0)).unwrap().made);
+    let copy = &backups.weekly().unwrap()[0].path;
+    ledger.sql("UPDATE pot SET initial_cents = initial_cents + 1");
+    assert_ne!(ledger.figures(TODAY, &december), before);
+
+    let elsewhere = ledger.folder.join("elsewhere/aduo.db");
+    let key = Key::from_recovery_code(&code).unwrap();
+    let restored = Backups::new(&elsewhere, key, &ledger.folder)
+        .restore_unopened(copy, TODAY.at(10, 0, 0, 0))
+        .unwrap();
+    ledger.database = restored;
+    assert_eq!(ledger.figures(TODAY, &december), before);
+    assert_eq!(ledger.movements(), movements);
 }

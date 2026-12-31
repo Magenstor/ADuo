@@ -194,3 +194,19 @@ De sus funciones opcionales solo se activa `std`. Las dos estaban ya en `Cargo.l
 | Que cada funcionalidad escriba cómo se deshace lo suyo | Repite trabajo en cada `store.rs`, y un olvido estropea un saldo sin avisar |
 | La extensión `session` de SQLite | Deshace un alta borrando la fila, y aquí las filas se marcan con `deleted_at` |
 | Guardar una copia de la base antes de cada cambio | Copiar 30 MB por cada gasto |
+
+## 20. Copias semanales y restauración
+
+**31 de diciembre de 2026.** Entran con [#39](https://github.com/Magenstor/ADuo/issues/39). Cómo funciona está en [arquitectura.md](arquitectura.md#copias).
+
+- **La fecha está en el nombre de la copia.** No hay un registro aparte que pueda decir otra cosa que la carpeta.
+- **Restaurar vuelca la copia dentro de la base abierta** con la API de copia de SQLite. Es una transacción, y la conexión de la app sigue sirviendo.
+- **Lo que había antes de restaurar se guarda junto a la base**, no en la carpeta de copias. Así se puede restaurar aunque esa carpeta esté llena o solo permita leer.
+- **La carpeta elegida no debe guardarse dentro de la base.** Restaurar una copia antigua la cambiaría, y con la base dañada no se podría leer. La guardará la pantalla que la pide ([#44](https://github.com/Magenstor/ADuo/issues/44) y [#66](https://github.com/Magenstor/ADuo/issues/66)).
+- **Con la app abierta solo se restauran copias de la misma clave.** Las de otra se rechazan sin tocar nada.
+- **`storage` usa `jiff`** para las fechas. Ya estaba en `Cargo.lock`.
+
+| Otra forma | Por qué no |
+|---|---|
+| Restaurar cambiando el archivo por otro | La conexión abierta seguiría escribiendo en el archivo viejo, y esos datos se perderían. Solo se usa si la base no se abre |
+| Borrar las copias por fecha, sin abrirlas | Con las 8 últimas dañadas, borraría la única buena |
