@@ -13,7 +13,7 @@ just prove-money
 
 It took 45 seconds on an M1 Mac with another build running. `just check` and the CI do not run it, so you must.
 
-Run it when `git diff main -- crates/money rust-toolchain.toml` shows a change in the arithmetic, in `proofs.rs` or in the Rust version. A change that only touches how amounts are read or written does not need it.
+Run it when `git diff origin/main -- crates/money rust-toolchain.toml` shows a change in the arithmetic, in `proofs.rs` or in the Rust version. A change that only touches how amounts are read or written does not need it.
 
 ## What it proves
 
@@ -28,7 +28,8 @@ Run it when `git diff main -- crates/money rust-toolchain.toml` shows a change i
 
 ## What it does not prove
 
-- A split of more than 1.000.000,00 €, or in more than 12 parts, adds up. The property tests in `tests.rs` try random cases of up to 500 parts.
+- A split of more than 1.000.000,00 €, or in more than 12 parts, adds up.
+- In more than 12 parts, the parts are even, in order and complete, and the ones after the first do not crash. For both gaps, the property tests in `tests.rs` try random amounts in up to 500 parts.
 - Reading and writing amounts (`FromStr` and `Display`). The property tests cover them.
 - Anything outside `crates/money`: balances, debts, the database or the screens.
 - The program that Rust 1.101.0 builds. Kani reads the same source, but it compiles it with its own Rust, 1.102 beta.
@@ -42,8 +43,9 @@ The last lines say one of these:
 - **`PASSED`**, exit code 0. Every promise in the table holds.
 - **`FAILED: <check>`**, exit code 1. The indented lines give an amount that breaks the promise. The script takes that amount from Kani and runs the real code with it in plain Rust:
   - **`The real code is WRONG here`**: it is a bug. Add the amount as a test in `crates/money/src/tests.rs`, see it fail, and fix the code. Never relax the check to make it pass.
-  - **`The real code is RIGHT here`**: the mistake is in `proofs.rs`, or `explain.rs` does not know the promise. Correct that file.
-- **`NOT DECIDED`**, exit code 1. The time ran out, which says nothing about the code. Run it again with the Mac idle. If it repeats, the change made the calculation harder to prove. Tell the user before you lower a limit.
+  - **`The real code is RIGHT here`**: the mistake is in `proofs.rs`, or `explain.rs` does not check that promise. Read both before you change either.
+  - **`No amount to show`**: Kani found a failure without an example. The usual cause is a split that gives more parts than were asked for.
+- **`NOT DECIDED`**, exit code 1. The time ran out or Kani stopped, which says nothing about the code. Run it again with the Mac idle. If it repeats, the change made the calculation harder to prove. Tell the user before you lower a limit.
 - **`FAILED: Kani did not finish`**, exit code 1. Usually the code does not compile. The script prints the end of the log.
 
 Tell the user about a failure with the amount, the parts and what the code gave. Do not make them read the log.

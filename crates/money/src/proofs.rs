@@ -62,18 +62,23 @@ fn split_is_even() {
     let first = split.next().unwrap();
     let mut last = first;
     let mut count = 1;
+    let mut changes = 0;
     for part in split {
-        assert!(
-            last.cents().unsigned_abs() >= part.cents().unsigned_abs(),
-            "a larger part comes after a smaller one"
-        );
+        if part != last {
+            changes += 1;
+        }
         last = part;
         count += 1;
     }
     assert!(count == parts.get(), "the number of parts is wrong");
+    assert!(changes <= 1, "the parts change more than once");
     assert!(
         first.cents().abs_diff(last.cents()) <= 1,
         "two parts differ by more than one cent"
+    );
+    assert!(
+        first.cents().unsigned_abs() >= last.cents().unsigned_abs(),
+        "a larger part comes after a smaller one"
     );
 }
 

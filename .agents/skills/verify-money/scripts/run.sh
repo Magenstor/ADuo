@@ -63,7 +63,15 @@ for check in $failed; do
     kani --exact --harness "proofs::$check" -Z concrete-playback --concrete-playback=print \
         > "$out/example.txt" 2>&1 || true
     values=$(awk '/let concrete_vals/ { on = 1; next } /^ *\];/ { if (on) exit } on && $1 == "//" { print $2 }' "$out/example.txt")
-    [ -n "$values" ] || continue
+    if [ -z "$values" ]; then
+        reason=$(sed -n 's/^Failed Checks: //p' "$out/example.txt" | sort -u)
+        case $reason in
+            *"unwinding assertion"*) echo "    No amount to show: the split gives more parts than were asked for, or unwind() in proofs.rs is too low." ;;
+            "") echo "    NOT DECIDED: Kani stopped without a result. This proves nothing, good or bad." ;;
+            *) echo "    No amount to show. Kani says: $reason" ;;
+        esac
+        continue
+    fi
     explained=yes
     if build_explain; then
         printf '%s\n' "$values" | xargs "$out/explain" "$check" | sed 's/^/    /'
