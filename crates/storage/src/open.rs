@@ -10,6 +10,7 @@ use std::{
 use rusqlite::{Connection, ErrorCode, OpenFlags};
 
 use crate::{
+    database::Database,
     key::Key,
     keychain::{KeyStore, KeychainUnavailable},
     migrations::{self, MIGRATIONS},
@@ -25,10 +26,10 @@ pub enum Opening {
     /// The app can die before anyone sees it, and the next start answers `Opened`. So keep a note
     /// of whether the user confirmed the code, and until then take the key from the [`KeyStore`].
     Created {
-        database: Connection,
+        database: Database,
         key: Key,
     },
-    Opened(Connection),
+    Opened(Database),
     /// There is data but the keychain has no key. Ask for the code and call [`recover`].
     NeedsRecoveryCode,
 }
@@ -87,7 +88,7 @@ pub fn open(path: &Path, keys: &impl KeyStore) -> Result<Opening, OpenError> {
 }
 
 /// Opens the app's database with the key of a recovery code, then saves that key in `keys`.
-pub fn recover(path: &Path, keys: &impl KeyStore, key: &Key) -> Result<Connection, OpenError> {
+pub fn recover(path: &Path, keys: &impl KeyStore, key: &Key) -> Result<Database, OpenError> {
     let database = open_with_key(path, key)?;
     keys.save(key)?;
     Ok(database)
@@ -95,10 +96,10 @@ pub fn recover(path: &Path, keys: &impl KeyStore, key: &Key) -> Result<Connectio
 
 /// Opens an existing file, such as a copy in another folder, and brings it up to date. It does not
 /// use the keychain.
-pub fn open_with_key(path: &Path, key: &Key) -> Result<Connection, OpenError> {
-    let mut database = open_checked(path, key)?;
-    migrations::run(&mut database, path, key, MIGRATIONS)?;
-    Ok(database)
+pub fn open_with_key(path: &Path, key: &Key) -> Result<Database, OpenError> {
+    let mut connection = open_checked(path, key)?;
+    migrations::run(&mut connection, path, key, MIGRATIONS)?;
+    Database::new(connection).map_err(|error| sqlite_error(&error))
 }
 
 pub fn open_checked(path: &Path, key: &Key) -> Result<Connection, OpenError> {
@@ -138,7 +139,7 @@ pub fn open_checked(path: &Path, key: &Key) -> Result<Connection, OpenError> {
 }
 
 /// Builds the file under another name, so `path` never holds a half-made database.
-fn create(path: &Path, key: &Key) -> Result<Connection, OpenError> {
+fn create(path: &Path, key: &Key) -> Result<Database, OpenError> {
     let new = with_suffix(path, ".new");
     remove_leftovers(&new)?;
     let database = connect(&new, key, OpenFlags::SQLITE_OPEN_CREATE)?;
