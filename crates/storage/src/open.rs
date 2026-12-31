@@ -12,6 +12,7 @@ use rusqlite::{Connection, ErrorCode, OpenFlags};
 use crate::{
     key::Key,
     keychain::{KeyStore, KeychainUnavailable},
+    migrations::{self, MIGRATIONS},
 };
 
 /// SQLCipher encrypts and signs the file in pages of this size.
@@ -43,6 +44,9 @@ pub enum OpenError {
     WrongKey,
     #[error("the file is damaged")]
     Damaged,
+    /// Nothing was changed. Ask the user to update the app.
+    #[error("a newer version of the app made this file")]
+    NewerVersion,
     #[error("file error: {}", .0.kind())]
     File(#[from] io::Error),
     /// Only the code: the whole error can contain the path or the statement with the key.
@@ -89,8 +93,15 @@ pub fn recover(path: &Path, keys: &impl KeyStore, key: &Key) -> Result<Connectio
     Ok(database)
 }
 
-/// Opens an existing file, such as a copy in another folder. It does not use the keychain.
+/// Opens an existing file, such as a copy in another folder, and brings it up to date. It does not
+/// use the keychain.
 pub fn open_with_key(path: &Path, key: &Key) -> Result<Connection, OpenError> {
+    let mut database = open_checked(path, key)?;
+    migrations::run(&mut database, path, key, MIGRATIONS)?;
+    Ok(database)
+}
+
+pub fn open_checked(path: &Path, key: &Key) -> Result<Connection, OpenError> {
     // SQLite takes a file of 0 or 1 bytes for a new database and accepts any key.
     if fs::metadata(path)?.len() < PAGE_BYTES {
         return Err(OpenError::Damaged);
@@ -129,12 +140,7 @@ pub fn open_with_key(path: &Path, key: &Key) -> Result<Connection, OpenError> {
 /// Builds the file under another name, so `path` never holds a half-made database.
 fn create(path: &Path, key: &Key) -> Result<Connection, OpenError> {
     let new = with_suffix(path, ".new");
-    for leftover in [&new, &with_suffix(&new, "-journal")] {
-        match fs::remove_file(leftover) {
-            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error.into()),
-            _ => {}
-        }
-    }
+    remove_leftovers(&new)?;
     let database = connect(&new, key, OpenFlags::SQLITE_OPEN_CREATE)?;
     // Spells "ADuo". SQLite writes nothing to disk until there is something to store.
     database
@@ -147,7 +153,17 @@ fn create(path: &Path, key: &Key) -> Result<Connection, OpenError> {
     open_with_key(path, key)
 }
 
-fn connect(path: &Path, key: &Key, extra: OpenFlags) -> Result<Connection, OpenError> {
+pub fn remove_leftovers(old: &Path) -> io::Result<()> {
+    for leftover in [old, &with_suffix(old, "-journal")] {
+        match fs::remove_file(leftover) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+pub fn connect(path: &Path, key: &Key, extra: OpenFlags) -> Result<Connection, OpenError> {
     let flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX | extra;
     let database =
         Connection::open_with_flags(path, flags).map_err(|error| sqlite_error(&error))?;
@@ -171,13 +187,13 @@ fn has_data(path: &Path) -> io::Result<bool> {
     Ok(false)
 }
 
-fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
+pub fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
     let mut name = OsString::from(path);
     name.push(suffix);
     name.into()
 }
 
-fn sqlite_error(error: &rusqlite::Error) -> OpenError {
+pub fn sqlite_error(error: &rusqlite::Error) -> OpenError {
     match error.sqlite_error_code() {
         Some(ErrorCode::NotADatabase | ErrorCode::DatabaseCorrupt) => OpenError::Damaged,
         Some(code) => OpenError::Database(code),

@@ -42,6 +42,7 @@ target/
 
 # Personal data: never publish a real database, backup or bank statement
 *.db
+!crates/storage/fixtures/*.db
 *.db-shm
 *.db-wal
 *.sqlite*

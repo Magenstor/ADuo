@@ -1,5 +1,7 @@
 //! Opens real files in a temporary folder, with keys that never reach the keychain.
 
+mod migrations;
+
 use std::{
     env, fs,
     os::unix::fs::symlink,
@@ -73,7 +75,7 @@ fn create(path: &Path, keys: &MemoryKeys, rows: u32) -> Key {
         panic!("it should create the database");
     };
     database
-        .execute_batch("CREATE TABLE movement(concept TEXT NOT NULL)")
+        .execute_batch("CREATE TABLE probe(concept TEXT NOT NULL)")
         .unwrap();
     insert(&database, rows);
     key
@@ -82,7 +84,7 @@ fn create(path: &Path, keys: &MemoryKeys, rows: u32) -> Key {
 fn insert(database: &Connection, rows: u32) {
     for _ in 0..rows {
         database
-            .execute("INSERT INTO movement VALUES (?1)", [CONCEPT])
+            .execute("INSERT INTO probe VALUES (?1)", [CONCEPT])
             .unwrap();
     }
 }
@@ -90,7 +92,7 @@ fn insert(database: &Connection, rows: u32) {
 fn count(database: &Connection) -> u32 {
     database
         .query_row(
-            "SELECT count(*) FROM movement WHERE concept = ?1",
+            "SELECT count(*) FROM probe WHERE concept = ?1",
             [CONCEPT],
             |row| row.get(0),
         )
@@ -114,21 +116,21 @@ fn the_file_shows_nothing_to_other_programs() {
     create(&path, &MemoryKeys::default(), 3);
 
     let bytes = fs::read(&path).unwrap();
-    for text in [CONCEPT, "movement", "SQLite format 3"] {
+    for text in [CONCEPT, "probe", "movement", "SQLite format 3"] {
         assert!(!contains(&bytes, text), "{text}");
     }
     // The control: the same search finds the text in a file that is not encrypted.
     let plain = folder.0.join("plain.db");
     let database = Connection::open(&plain).unwrap();
     database
-        .execute_batch("CREATE TABLE movement(concept TEXT NOT NULL)")
+        .execute_batch("CREATE TABLE probe(concept TEXT NOT NULL)")
         .unwrap();
     insert(&database, 1);
     assert!(contains(&fs::read(&plain).unwrap(), CONCEPT));
 
     let read = Command::new("sqlite3")
         .arg(&path)
-        .arg("SELECT * FROM movement")
+        .arg("SELECT * FROM probe")
         .output()
         .unwrap();
     assert!(!read.status.success());
@@ -308,7 +310,7 @@ fn unfinished_writer() {
     let database = open_with_key(&folder.join("aduo.db"), &key).unwrap();
     // A tiny cache, so the unfinished change reaches the file.
     database
-        .execute_batch("PRAGMA cache_size = 1; BEGIN; DELETE FROM movement WHERE rowid % 2 = 0")
+        .execute_batch("PRAGMA cache_size = 1; BEGIN; DELETE FROM probe WHERE rowid % 2 = 0")
         .unwrap();
     insert(&database, 5_000);
     fs::write(folder.join("writing"), "").unwrap();

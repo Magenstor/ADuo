@@ -14,7 +14,7 @@ jiff = { version = "1.1.1", default-features = false, features = ["std"] }
 money = { version = "0.1.0", path = "crates/money" }
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 keyring = "4.2"
-rusqlite = { version = "0.43", default-features = false, features = ["bundled-sqlcipher"] }
+rusqlite = { version = "0.43", default-features = false, features = ["backup", "bundled-sqlcipher"] }
 thiserror = "2.0.21"
 tracing = { version = "0.1", default-features = false, features = ["std"] }
 uuid = { version = "1.29.3", default-features = false, features = ["std"] }

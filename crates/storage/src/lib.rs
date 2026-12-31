@@ -2,6 +2,7 @@
 
 mod key;
 mod keychain;
+mod migrations;
 mod open;
 
 #[cfg(test)]
