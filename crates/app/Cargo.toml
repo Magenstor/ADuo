@@ -12,6 +12,7 @@ driver = ["gpui-kit/driver"]
 gpui-kit.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
+ui.workspace = true
 
 [dev-dependencies]
 gpui-kit = { workspace = true, features = ["test-support"] }

@@ -8,7 +8,7 @@ Cómo se comprueba un cambio. `just e2e` y `just app` todavía no existen: el pr
 |---|---|---|
 | `just fmt` | `cargo fmt --all` | Cambios de formato mezclados |
 | `just quick` | clippy y pruebas de un crate, `money` si no se dice otro | Errores de dinero mientras editas |
-| `just check` | formato, `typos`, clippy, pruebas y doctests de todo, y que `model.rs` y `store.rs` no usen `gpui` | Subir código roto |
+| `just check` | formato, `typos`, clippy, pruebas y doctests de todo, que `model.rs` y `store.rs` no usen `gpui`, y que los colores y tamaños de letra solo estén en los tokens | Subir código roto |
 | `just deny` | `cargo deny check` | Librerías vulnerables, abandonadas o sin licencia válida |
 | `just e2e` | la app real, manejada con el `driver` de gpui-kit | Pantallas que compilan y no funcionan |
 | `just app` | crea e instala `ADuo.app` | Fallos que solo salen al empaquetar |
