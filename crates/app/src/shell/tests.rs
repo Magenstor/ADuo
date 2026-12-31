@@ -2,8 +2,10 @@ use std::{prelude::v1::test, sync::Arc, time::Duration};
 
 use gpui_kit::{
     AnyWindowHandle, App, AppContext as _, AssetSource as _, Bounds, Context, ElementId, Hsla,
-    IntoElement, Pixels, Render, Rgba, ScrollDelta, Size, TestAppContext, Window,
-    component::WindowExt as _, div, point, px, size, test::TestWindowExt as _,
+    IntoElement, MouseButton, Pixels, Render, Rgba, ScrollDelta, Size, TestAppContext, Window,
+    component::WindowExt as _,
+    div, point, px, size,
+    test::{TestEventExt as _, TestWindowExt as _},
 };
 use ui::tokens::color;
 
@@ -270,6 +272,21 @@ async fn the_notice_closes_on_its_own(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+async fn the_notice_closes_on_its_own_when_the_focus_was_outside(cx: &mut TestAppContext) {
+    let screen = Screen::open(cx).await;
+    screen.update(cx, |window, cx| {
+        window.press("n", cx);
+        window.input("45 cena", cx);
+        window.click("title", cx);
+        assert!(!is_focused(window, "entry"));
+        window.click("entry-submit", cx);
+        assert!(shows(window, "notice"));
+    });
+    screen.wait(cx, NOTICE_TIME);
+    screen.update(cx, |window, _| assert!(!shows(window, "notice")));
+}
+
+#[gpui_kit::test]
 async fn the_notice_waits_while_the_focus_is_inside(cx: &mut TestAppContext) {
     let screen = Screen::open(cx).await;
     screen.write_an_entry(cx, "45 cena");
@@ -429,7 +446,8 @@ async fn nothing_is_cut_or_overlaps_in_the_smallest_window(cx: &mut TestAppConte
 #[gpui_kit::test]
 async fn the_end_of_the_content_scrolls_clear_of_the_island(cx: &mut TestAppContext) {
     let screen = Screen::open(cx).await;
-    screen.resize(cx, SMALLEST);
+    let shorter_than_the_content = size(px(1000.), px(400.));
+    screen.resize(cx, shorter_than_the_content);
     screen.update(cx, |window, cx| {
         window.press("2", cx);
         window.press("n", cx);
@@ -441,7 +459,8 @@ async fn the_end_of_the_content_scrolls_clear_of_the_island(cx: &mut TestAppCont
         window.render_frame(cx);
         let card_padding = px(24.);
         let end = window.find("expenses-empty").bounds().bottom() + card_padding;
-        assert!(end <= window.find("island").bounds().top());
+        let island = window.find("island").bounds();
+        assert!(end <= island.top(), "{end:?} is under {island:?}");
     });
 }
 
@@ -454,6 +473,22 @@ async fn a_drag_on_the_island_does_not_move_the_window(cx: &mut TestAppContext) 
         let text = window.find("notice").bounds().center();
         // The test window panics if anything asks to move it.
         window.drag(text, text + point(px(40.), px(0.)), cx);
+    });
+}
+
+#[gpui_kit::test]
+async fn a_click_on_the_island_does_not_reach_the_button_behind(cx: &mut TestAppContext) {
+    let screen = Screen::open(cx).await;
+    let island_over_the_button = size(px(800.), px(270.));
+    screen.resize(cx, island_over_the_button);
+    screen.update(cx, |window, cx| {
+        window.press("2", cx);
+        window.press("n", cx);
+        let button = window.find("save").bounds().center();
+        assert!(window.find("island").bounds().contains(&button));
+        window.pointer_down(button, MouseButton::Left, cx);
+        window.pointer_up(button, MouseButton::Left, cx);
+        assert_eq!(window.find("save-status").label(), Some("Listo"));
     });
 }
 

@@ -231,6 +231,14 @@ mod tests {
             let size = restored.window_bounds.unwrap().get_bounds().size;
             assert_eq!(size, gpui_kit::size(px(1300.), px(800.)));
 
+            let far_away = Placement {
+                bounds: bounds(9000., 9000., 10., 10.),
+                ..saved.clone()
+            };
+            let restored = far_away.restore(crate::window_options(cx), cx);
+            let visible = bounds(920., 480., 1000., 600.);
+            assert_eq!(restored.window_bounds.unwrap().get_bounds(), visible);
+
             let gone = Placement {
                 display: "another display".into(),
                 ..saved

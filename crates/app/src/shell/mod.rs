@@ -178,7 +178,7 @@ impl Shell {
             .gap_8()
             .px(CONTENT_MARGIN)
             .pt_8()
-            .pb(if is_wide { px(32.) } else { px(120.) })
+            .pb(if is_wide { px(32.) } else { px(136.) })
             .child(h_flex().child(Label::new(self.section.name()).id("title").text_title()))
             .child(self.render_section())
             .into_any_element()
