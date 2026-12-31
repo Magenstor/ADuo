@@ -1,6 +1,8 @@
 //! Opens the window and joins the features.
 
 mod example;
+#[cfg(feature = "driver")]
+mod frames;
 #[cfg(debug_assertions)]
 mod gallery;
 mod icons;
@@ -29,6 +31,8 @@ fn main() {
         shell::init(cx);
         #[cfg(debug_assertions)]
         gallery::init(cx);
+        #[cfg(feature = "driver")]
+        frames::init(cx);
         let state = cx.new(|_| AppState::new(Arc::new(Store::new(EXAMPLE_DELAY))));
         quit_after_last_window(&state, App::quit, cx);
 
@@ -43,6 +47,8 @@ fn main() {
                     Some(saved) => saved.restore(window_options(cx), cx),
                     None => window_options(cx),
                 };
+                #[cfg(feature = "driver")]
+                let options = frames::at_full_speed(options);
                 gpui_kit::open_window(options, cx, |window, cx| {
                     cx.new(|cx| {
                         if let Some(file) = file {

@@ -23,6 +23,8 @@ use ui::{
     tokens::{color, radius},
 };
 
+#[cfg(feature = "driver")]
+use crate::frames::{LongList, MeasureFrames};
 use crate::{example::view::ExampleView, state::AppState};
 use island::Island;
 use section::Section;
@@ -57,6 +59,8 @@ pub struct Shell {
     island_focus: FocusHandle,
     /// The button is not on the screen while the entry is open, and it gets the focus back later.
     available_focus: FocusHandle,
+    #[cfg(feature = "driver")]
+    long_list: Option<Entity<LongList>>,
     _subscriptions: [Subscription; 2],
 }
 
@@ -79,6 +83,8 @@ impl Shell {
             focus,
             island_focus,
             available_focus: cx.focus_handle(),
+            #[cfg(feature = "driver")]
+            long_list: None,
             _subscriptions: subscriptions,
         }
     }
@@ -160,6 +166,24 @@ impl Shell {
             )
     }
 
+    fn render_page(&self, is_wide: bool) -> AnyElement {
+        #[cfg(feature = "driver")]
+        if let Some(long_list) = &self.long_list {
+            return long_list.clone().into_any_element();
+        }
+        v_flex()
+            .size_full()
+            .overflow_y_scrollbar()
+            .id((ElementId::from("content"), self.section.name()))
+            .gap_8()
+            .px(CONTENT_MARGIN)
+            .pt_8()
+            .pb(if is_wide { px(32.) } else { px(120.) })
+            .child(h_flex().child(Label::new(self.section.name()).id("title").text_title()))
+            .child(self.render_section())
+            .into_any_element()
+    }
+
     fn render_section(&self) -> AnyElement {
         match self.section {
             Section::Movements => self.example.clone().into_any_element(),
@@ -192,6 +216,14 @@ impl Render for Shell {
             .on_action(
                 cx.listener(|this, _: &CloseIsland, window, cx| this.close_island(window, cx)),
             )
+            .map(|shell| {
+                #[cfg(feature = "driver")]
+                let shell = shell.on_action(cx.listener(|this, _: &MeasureFrames, window, cx| {
+                    this.long_list = Some(cx.new(|cx| LongList::new(window, cx)));
+                    cx.notify();
+                }));
+                shell
+            })
             .relative()
             .size_full()
             .bg(color::WINDOW)
@@ -215,22 +247,7 @@ impl Render for Shell {
                     .bottom_0()
                     .left(SIDEBAR_END)
                     .right_0()
-                    .child(
-                        v_flex()
-                            .size_full()
-                            .overflow_y_scrollbar()
-                            .id((ElementId::from("content"), self.section.name()))
-                            .gap_8()
-                            .px(CONTENT_MARGIN)
-                            .pt_8()
-                            .pb(if is_wide { px(32.) } else { px(120.) })
-                            .child(
-                                h_flex().child(
-                                    Label::new(self.section.name()).id("title").text_title(),
-                                ),
-                            )
-                            .child(self.render_section()),
-                    ),
+                    .child(self.render_page(is_wide)),
             )
             .child(self.render_sidebar(window, cx))
             .child(
