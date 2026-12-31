@@ -1,7 +1,3 @@
-//! Remembers the size and the position of the window.
-//!
-//! In a plain file, because they are needed before the database is open.
-
 use std::{
     env, fmt, fs, io,
     path::{Path, PathBuf},
@@ -83,7 +79,6 @@ impl Placement {
         })
     }
 
-    /// Changes nothing if the display is gone.
     pub fn restore(&self, options: WindowOptions, cx: &App) -> WindowOptions {
         let display = cx.displays().into_iter().find(|display| {
             display

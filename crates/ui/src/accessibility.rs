@@ -7,7 +7,7 @@ struct ReduceTransparency(bool);
 
 impl Global for ReduceTransparency {}
 
-/// macOS does not tell gpui-kit when these settings change. Call it when a window becomes active.
+/// gpui-kit does not watch these settings on macOS. Call it when a window becomes active.
 pub fn follow_system(cx: &mut App) {
     apply_system_reduce_motion(cx);
     let workspace = NSWorkspace::sharedWorkspace();
@@ -19,7 +19,6 @@ pub fn reduce_transparency(reduce: bool, cx: &mut App) {
     cx.refresh_windows();
 }
 
-/// The fill of everything that floats.
 pub fn glass(cx: &App) -> Rgba {
     match cx.try_global() {
         Some(ReduceTransparency(true)) => color::MENU,

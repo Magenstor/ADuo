@@ -124,7 +124,6 @@ impl Field {
         self
     }
 
-    /// The label is only spoken, and the error is white: nothing darkens what is behind the island.
     pub fn in_island(mut self) -> Self {
         self.place = Place::Island;
         self

@@ -1,5 +1,3 @@
-//! The glass pill that shows what is available, takes a quick entry and gives notices.
-
 use std::{mem, time::Duration};
 
 use gpui_kit::{
@@ -38,7 +36,7 @@ pub(super) struct Entry {
 
 pub(super) struct Notice {
     written: SharedString,
-    _closing: Task<()>,
+    _closing: Task<gpui_kit::Result<()>>,
 }
 
 impl Shell {
@@ -117,15 +115,14 @@ impl Shell {
         }
     }
 
-    fn close_notice_later(window: &Window, cx: &mut Context<Self>) -> Task<()> {
+    fn close_notice_later(window: &Window, cx: &mut Context<Self>) -> Task<gpui_kit::Result<()>> {
         cx.spawn_in(window, async move |this, cx| {
             cx.background_executor().timer(NOTICE_TIME).await;
-            // It fails only when the window is gone, and the notice with it.
-            let _ = this.update_in(cx, |this, window, cx| {
+            this.update_in(cx, |this, window, cx| {
                 if !this.island_focus.contains_focused(window, cx) {
                     this.close_island(window, cx);
                 }
-            });
+            })
         })
     }
 
@@ -157,7 +154,7 @@ impl Shell {
         let amount = "695,00 €";
         let accessible_label = format!("{label} {amount}. Apuntar un gasto");
         button::bare("available", accessible_label, cx)
-            .track_focus(&self.available_focus)
+            .track_focus(&self.available_button_focus)
             .h(px(42.))
             .px_4()
             .child(

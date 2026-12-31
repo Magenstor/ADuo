@@ -1,5 +1,3 @@
-//! The frame of the app: the window, the sidebar and the island.
-
 mod island;
 mod section;
 #[cfg(test)]
@@ -31,8 +29,7 @@ use section::Section;
 
 const SIDEBAR_END: Pixels = px(252.);
 const CONTENT_MARGIN: Pixels = px(32.);
-/// Narrower than this, the island would touch the title.
-const WIDE_WINDOW: Pixels = px(1240.);
+const ISLAND_FITS_BESIDE_TITLE: Pixels = px(1240.);
 
 #[derive(Clone, PartialEq, Debug, Action)]
 #[action(namespace = shell, no_json)]
@@ -57,8 +54,7 @@ pub struct Shell {
     example: Entity<ExampleView>,
     focus: FocusHandle,
     island_focus: FocusHandle,
-    /// The button is not on the screen while the entry is open, and it gets the focus back later.
-    available_focus: FocusHandle,
+    available_button_focus: FocusHandle,
     #[cfg(feature = "driver")]
     long_list: Option<Entity<LongList>>,
     _subscriptions: [Subscription; 2],
@@ -82,7 +78,7 @@ impl Shell {
             example: cx.new(|cx| ExampleView::new(state, window, cx)),
             focus,
             island_focus,
-            available_focus: cx.focus_handle(),
+            available_button_focus: cx.focus_handle(),
             #[cfg(feature = "driver")]
             long_list: None,
             _subscriptions: subscriptions,
@@ -204,7 +200,7 @@ impl Shell {
 
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let is_wide = window.viewport_size().width >= WIDE_WINDOW;
+        let is_wide = window.viewport_size().width >= ISLAND_FITS_BESIDE_TITLE;
         div()
             .id("shell")
             .key_context("Shell")

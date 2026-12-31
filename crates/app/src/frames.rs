@@ -1,5 +1,3 @@
-//! Measures how evenly a long list scrolls under the glass. Development only.
-
 use std::time::{Duration, Instant};
 
 use gpui_kit::{
