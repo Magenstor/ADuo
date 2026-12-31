@@ -260,7 +260,6 @@ fn a_restore_brings_back_the_copy_and_can_be_reverted() {
     assert_eq!(fs::read(&copy).unwrap(), copy_bytes);
     assert_eq!(backups.before_restore().unwrap()[0].path, before);
 
-    // In the same second, so both restores want the same name for what they replace.
     let after = backups.restore(&mut setup.database, &before, NOW).unwrap();
     assert_ne!(after, before);
     assert_eq!(setup.contents(), new);
@@ -382,6 +381,32 @@ fn a_copy_replaces_data_that_does_not_open_and_keeps_the_old_file() {
 }
 
 #[test]
+fn a_start_during_the_replacement_never_finds_the_database_missing() {
+    let setup = Setup::new("never-missing");
+    let copy = setup.weekly(NOW);
+    let path = setup.data.database();
+    let backups = setup.backups();
+    drop(setup.database);
+    let done = AtomicBool::new(false);
+    thread::scope(|scope| {
+        let watcher = scope.spawn(|| {
+            while !done.load(Relaxed) {
+                if !path.exists() {
+                    return false;
+                }
+            }
+            true
+        });
+        for _ in 0..40 {
+            flip_a_byte(&path);
+            drop(backups.restore_unopened(&copy, NOW).unwrap());
+        }
+        done.store(true, Relaxed);
+        assert!(watcher.join().unwrap());
+    });
+}
+
+#[test]
 fn a_copy_restores_on_a_mac_without_data_and_the_code_does_the_rest() {
     let setup = Setup::new("new-mac");
     let copy = setup.weekly(NOW);
@@ -415,7 +440,6 @@ fn data_that_does_open_is_saved_before_it_is_replaced() {
     assert_eq!(contents_of(before), new);
 }
 
-/// A real disk of a few megabytes, which goes away with this value.
 struct SmallDisk {
     image: Folder,
     mounted: PathBuf,
@@ -436,7 +460,6 @@ impl SmallDisk {
         disk
     }
 
-    /// Fills the disk, then frees about `free` bytes.
     fn leave(&self, free: u64) {
         let ballast = self.mounted.join("ballast");
         let _ = fs::remove_file(&ballast);
@@ -512,7 +535,7 @@ fn a_restore_that_runs_out_of_disk_at_any_point_leaves_the_data_whole() {
     rename_tags(&mut database, "nueva");
     let backups = Backups::new(&path, fixture_key(), &setup.copies.0);
 
-    let (mut restored, mut full, mut saved_first) = (0, 0, 0);
+    let (mut restored, mut failed_preparing, mut failed_replacing) = (0, 0, 0);
     let steps = 16;
     for step in 0..=steps {
         disk.leave(size * 4 * step / steps);
@@ -523,8 +546,11 @@ fn a_restore_that_runs_out_of_disk_at_any_point_leaves_the_data_whole() {
                 rename_tags(&mut database, "nueva");
             }
             Err(BackupError::DiskFull) => {
-                full += 1;
-                saved_first += backups.before_restore().unwrap().len();
+                if backups.before_restore().unwrap().is_empty() {
+                    failed_preparing += 1;
+                } else {
+                    failed_replacing += 1;
+                }
                 assert_eq!(rows(&database.connection, NAMES), [[text("nueva")]]);
             }
             Err(other) => panic!("{other:?}"),
@@ -534,11 +560,8 @@ fn a_restore_that_runs_out_of_disk_at_any_point_leaves_the_data_whole() {
             fs::remove_file(before.path).unwrap();
         }
     }
-    // It failed while preparing the copy and also later, while replacing the data.
-    assert!(
-        full > saved_first && saved_first > 0,
-        "{full} {saved_first}"
-    );
+    assert!(failed_preparing > 0);
+    assert!(failed_replacing > 0);
     assert!(restored > 0);
 }
 

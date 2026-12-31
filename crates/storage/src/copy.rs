@@ -1,5 +1,3 @@
-//! Copies of the database that count only after they have been checked.
-
 use std::{
     fs::{self, File},
     path::Path,
@@ -13,11 +11,11 @@ use rusqlite::{
 use crate::{
     key::Key,
     open::{
-        OpenError, connect, if_there, open_checked, remove_database, sqlite_error, with_suffix,
+        OpenError, connect, ignore_missing, open_checked, remove_database, sqlite_error,
+        with_suffix,
     },
 };
 
-/// Writes the database at `source` to `new`, whatever other connections are doing.
 pub fn write_copy(source: &Path, key: &Key, new: &Path) -> Result<(), OpenError> {
     remove_database(new)?;
     let written = connect(source, key, OpenFlags::empty()).and_then(|source| {
@@ -31,20 +29,18 @@ pub fn write_copy(source: &Path, key: &Key, new: &Path) -> Result<(), OpenError>
         target.close().map_err(|(_, error)| sqlite_error(&error))
     });
     if written.is_err() {
-        // Half a copy must not keep a full disk full.
         remove_database(new)?;
     }
     written
 }
 
-/// Checks `new` and only then gives it its name. What had that name stays until that moment.
 pub fn accept_copy(new: &Path, key: &Key, name: &Path) -> Result<(), OpenError> {
     if let Err(error) = check_copy(new, key) {
         remove_database(new)?;
         return Err(error);
     }
     // SQLite would mix the journal of an older copy into this one.
-    if_there(fs::remove_file(with_suffix(name, "-journal")))?;
+    ignore_missing(fs::remove_file(with_suffix(name, "-journal")))?;
     fs::rename(new, name)?;
     Ok(())
 }

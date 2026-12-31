@@ -1,5 +1,3 @@
-//! Weekly copies of the database, and going back to one of them.
-
 use std::{
     fs, io,
     path::{Path, PathBuf},
@@ -12,7 +10,7 @@ use crate::{
     copy::{accept_copy, write_copy},
     database::Database,
     key::Key,
-    open::{OpenError, if_there, lock_folder, open_checked, open_with_key, with_suffix},
+    open::{OpenError, ignore_missing, lock_folder, open_checked, open_with_key, with_suffix},
 };
 
 const DAYS_BETWEEN: i64 = 7;
@@ -94,7 +92,6 @@ impl Backups {
         let _lock = lock_folder(&self.database)?;
         let today = now.date();
         let week_ago = today.saturating_sub(DAYS_BETWEEN.days());
-        // A copy from the future comes from a wrong clock. It must not stop the weekly ones.
         let (recent, others): (Vec<_>, Vec<_>) = self
             .weekly()?
             .into_iter()
@@ -112,7 +109,6 @@ impl Backups {
         let (good, more_unreadable) = self.check(others);
         unreadable.extend(more_unreadable);
         for old in good.iter().skip(KEPT - 1) {
-            // The new copy is safe. An old one that stays is deleted next week.
             let _ = fs::remove_file(&old.path);
         }
         Ok(WeeklyBackup {
@@ -165,13 +161,12 @@ impl Backups {
                     self.replace_data(&mut current, staged, now)?;
                     Ok(current)
                 }
-                Err(error) if is_lost(&error) => self.replace_file(staged, now),
+                Err(error) if can_be_replaced(&error) => self.replace_file(staged, now),
                 Err(error) => Err(error.into()),
             }
         })
     }
 
-    /// Prepares `copy` next to the database, checked and up to date. The copy itself never changes.
     fn with_staged<T>(
         &self,
         copy: &Path,
@@ -198,7 +193,6 @@ impl Backups {
                 }
                 other => other,
             });
-        // The restore is already decided. What stays here is removed by the next one.
         let _ = remove_folder(&folder);
         result
     }
@@ -222,19 +216,21 @@ impl Backups {
         Ok(before)
     }
 
-    /// There is a file at the path of the database at every moment. Without one, a start that
-    /// comes after a crash would create an empty database.
     fn replace_file(&self, staged: &Path, now: DateTime) -> Result<Database, BackupError> {
+        self.keep_aside_without_removing(now)?;
+        fs::rename(staged, &self.database)?;
+        Ok(open_with_key(&self.database, &self.key)?)
+    }
+
+    fn keep_aside_without_removing(&self, now: DateTime) -> io::Result<()> {
         let aside = free_name(self.data_folder()?, UNOPENED, now)?;
         for journal in ["-journal", "-wal"] {
-            if_there(fs::rename(
+            ignore_missing(fs::rename(
                 with_suffix(&self.database, journal),
                 with_suffix(&aside, journal),
             ))?;
         }
-        if_there(fs::hard_link(&self.database, &aside))?;
-        fs::rename(staged, &self.database)?;
-        Ok(open_with_key(&self.database, &self.key)?)
+        ignore_missing(fs::hard_link(&self.database, &aside))
     }
 
     fn save(&self, folder: &Path, format: &str, now: DateTime) -> Result<PathBuf, BackupError> {
@@ -269,8 +265,7 @@ impl Backups {
     }
 }
 
-/// Whether the file can be replaced: it is gone, or no longer gives its data with this key.
-fn is_lost(error: &OpenError) -> bool {
+fn can_be_replaced(error: &OpenError) -> bool {
     match error {
         OpenError::Damaged
         | OpenError::WrongKey
@@ -299,7 +294,6 @@ fn list(folder: &Path, format: &str) -> io::Result<Vec<Backup>> {
     Ok(copies)
 }
 
-/// Never the name of another copy, not even of one made in the same second.
 fn free_name(folder: &Path, format: &str, now: DateTime) -> io::Result<PathBuf> {
     let mut taken = now;
     loop {
@@ -312,5 +306,5 @@ fn free_name(folder: &Path, format: &str, now: DateTime) -> io::Result<PathBuf> 
 }
 
 fn remove_folder(folder: &Path) -> io::Result<()> {
-    if_there(fs::remove_dir_all(folder))
+    ignore_missing(fs::remove_dir_all(folder))
 }

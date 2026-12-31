@@ -82,7 +82,6 @@ pub fn open(path: &Path, keys: &impl KeyStore) -> Result<Opening, OpenError> {
     }
 }
 
-/// Waits for its turn to create, copy or replace the database, until the answer is dropped.
 pub fn lock_folder(database: &Path) -> io::Result<File> {
     let folder = database.parent().ok_or(io::ErrorKind::InvalidInput)?;
     fs::create_dir_all(folder)?;
@@ -159,12 +158,11 @@ fn create(path: &Path, key: &Key) -> Result<Database, OpenError> {
 }
 
 pub fn remove_database(path: &Path) -> io::Result<()> {
-    if_there(fs::remove_file(path))?;
-    if_there(fs::remove_file(with_suffix(path, "-journal")))
+    ignore_missing(fs::remove_file(path))?;
+    ignore_missing(fs::remove_file(with_suffix(path, "-journal")))
 }
 
-/// Accepts that the file of an operation did not exist.
-pub fn if_there(result: io::Result<()>) -> io::Result<()> {
+pub fn ignore_missing(result: io::Result<()>) -> io::Result<()> {
     match result {
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
         other => other,
