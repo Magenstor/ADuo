@@ -10,7 +10,10 @@ use crate::{
     open::{OpenError, connect, open_checked, remove_leftovers, sqlite_error, with_suffix},
 };
 
-pub const MIGRATIONS: &[&str] = &[include_str!("../migrations/0001_initial.sql")];
+pub const MIGRATIONS: &[&str] = &[
+    include_str!("../migrations/0001_initial.sql"),
+    include_str!("../migrations/0002_movement_indexes.sql"),
+];
 
 pub fn run(
     database: &mut Connection,

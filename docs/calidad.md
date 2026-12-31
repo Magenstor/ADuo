@@ -49,8 +49,9 @@ El prototipo los cumple todos con margen. Sus medidas están en [decisiones.md](
 | Memoria en reposo | 150 MB |
 | Procesador en reposo | Cerca del 0 % |
 | Guardar un gasto y ver el nuevo saldo | 100 ms |
+| Cada consulta de una pantalla | 100 ms |
 
-Se miden con la versión final, en el Mac del propietario y con 50.000 movimientos inventados. Si un cambio supera un límite, se arregla o se explica en el pull request.
+Se miden con la versión final, en el Mac del propietario y con 50.000 movimientos inventados. Las consultas de `ledger` se miden con `cargo nextest run --release -p ledger --run-ignored only --no-capture`, que falla si una pasa del límite. Una consulta nueva se añade a esa prueba. Si un cambio supera un límite, se arregla o se explica en el pull request.
 
 ## Qué se prueba
 

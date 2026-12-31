@@ -1,5 +1,6 @@
 //! Opens real files in a temporary folder, with keys that never reach the keychain.
 
+mod database;
 mod migrations;
 
 use std::{
@@ -17,6 +18,7 @@ use std::{
 
 use rusqlite::Connection;
 
+use crate::open::open_checked;
 use crate::{
     CodeError, Key, KeyStore, KeychainUnavailable, OpenError, Opening, open, open_with_key, recover,
 };
@@ -74,6 +76,7 @@ fn create(path: &Path, keys: &MemoryKeys, rows: u32) -> Key {
     let Ok(Opening::Created { database, key }) = open(path, keys) else {
         panic!("it should create the database");
     };
+    let database = database.connection;
     database
         .execute_batch("CREATE TABLE probe(concept TEXT NOT NULL)")
         .unwrap();
@@ -147,7 +150,7 @@ fn it_opens_again_with_the_saved_key() {
     let Ok(Opening::Opened(database)) = open(&path, &keys) else {
         panic!("it should open the database");
     };
-    assert_eq!(count(&database), 2);
+    assert_eq!(count(&database.connection), 2);
 }
 
 #[test]
@@ -163,7 +166,7 @@ fn without_the_key_it_asks_for_the_code_and_leaves_the_file_alone() {
     assert_eq!(keys.load(), Ok(None));
 
     let key = Key::from_recovery_code(&code).unwrap();
-    assert_eq!(count(&recover(&path, &keys, &key).unwrap()), 2);
+    assert_eq!(count(&recover(&path, &keys, &key).unwrap().connection), 2);
     assert!(matches!(open(&path, &keys), Ok(Opening::Opened(_))));
 }
 
@@ -186,7 +189,10 @@ fn a_copy_in_another_folder_opens_with_the_code() {
     drop(home);
 
     let key = Key::from_recovery_code(&code).unwrap();
-    assert_eq!(count(&open_with_key(&away.database(), &key).unwrap()), 3);
+    assert_eq!(
+        count(&open_with_key(&away.database(), &key).unwrap().connection),
+        3
+    );
 }
 
 #[test]
@@ -307,7 +313,7 @@ fn unfinished_writer() {
     };
     let folder = PathBuf::from(folder);
     let key = Key::from_recovery_code(&code).unwrap();
-    let database = open_with_key(&folder.join("aduo.db"), &key).unwrap();
+    let database = open_checked(&folder.join("aduo.db"), &key).unwrap();
     // A tiny cache, so the unfinished change reaches the file.
     database
         .execute_batch("PRAGMA cache_size = 1; BEGIN; DELETE FROM probe WHERE rowid % 2 = 0")
@@ -348,7 +354,10 @@ fn a_write_cut_by_a_kill_leaves_the_data_as_it_was() {
         failure(open_with_key(&path, &other)),
         OpenError::WrongKey
     ));
-    assert_eq!(count(&open_with_key(&path, &key).unwrap()), 1_000);
+    assert_eq!(
+        count(&open_with_key(&path, &key).unwrap().connection),
+        1_000
+    );
 }
 
 #[test]

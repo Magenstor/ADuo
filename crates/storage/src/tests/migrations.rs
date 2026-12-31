@@ -1,18 +1,18 @@
 use rusqlite::{ErrorCode, types::Value};
 
 use super::*;
-use crate::{
-    migrations::{MIGRATIONS, run},
-    open::open_checked,
-};
+use crate::migrations::{MIGRATIONS, run};
 
-const FIXTURES: &[&[u8]] = &[include_bytes!("../../fixtures/v1.db")];
+const FIXTURES: &[&[u8]] = &[
+    include_bytes!("../../fixtures/v1.db"),
+    include_bytes!("../../fixtures/v2.db"),
+];
 
 const SAMPLE: &str = include_str!("../../fixtures/v1.sql");
 
 const NEXT: &str = "ALTER TABLE tag ADD COLUMN emoji TEXT; UPDATE tag SET emoji = 'x'";
 
-fn fixture_key() -> Key {
+pub fn fixture_key() -> Key {
     Key::from_bytes(&[7; 32]).unwrap()
 }
 
@@ -27,7 +27,7 @@ fn migrate(path: &Path, migrations: &[&str]) -> Result<Connection, OpenError> {
     Ok(database)
 }
 
-fn latest_fixture(folder: &Folder) -> PathBuf {
+pub fn latest_fixture(folder: &Folder) -> PathBuf {
     let path = folder.database();
     fs::write(&path, FIXTURES.last().unwrap()).unwrap();
     path
@@ -47,7 +47,7 @@ fn with_sample() -> Connection {
     database
 }
 
-fn rows(database: &Connection, sql: &str) -> Vec<Vec<Value>> {
+pub fn rows(database: &Connection, sql: &str) -> Vec<Vec<Value>> {
     let mut query = database.prepare(sql).unwrap();
     let columns = query.column_count();
     query
@@ -64,7 +64,7 @@ fn schema(database: &Connection) -> Vec<Vec<Value>> {
     )
 }
 
-fn tables(database: &Connection) -> Vec<String> {
+pub fn tables(database: &Connection) -> Vec<String> {
     database
         .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
         .unwrap()
@@ -74,7 +74,7 @@ fn tables(database: &Connection) -> Vec<String> {
         .unwrap()
 }
 
-fn contents(database: &Connection) -> Vec<Vec<Vec<Value>>> {
+pub fn contents(database: &Connection) -> Vec<Vec<Vec<Value>>> {
     let mut contents = vec![rows(database, "PRAGMA user_version"), schema(database)];
     for table in tables(database) {
         contents.push(rows(
@@ -92,6 +92,7 @@ fn a_new_database_has_the_latest_schema() {
     else {
         panic!("it should create the database");
     };
+    let database = database.connection;
     assert_eq!(schema(&database), schema(&in_memory(MIGRATIONS)));
     let version = Value::Integer(MIGRATIONS.len().try_into().unwrap());
     assert_eq!(rows(&database, "PRAGMA user_version"), [[version]]);
@@ -116,7 +117,7 @@ fn every_past_version_opens_with_its_data() {
         assert!(!movements.is_empty());
         drop(before);
 
-        let after = open_with_key(&path, &fixture_key()).unwrap();
+        let after = open_with_key(&path, &fixture_key()).unwrap().connection;
         assert_eq!(schema(&after), schema(&in_memory(MIGRATIONS)));
         assert_eq!(
             rows(&after, "SELECT id, amount_cents FROM movement ORDER BY id"),
@@ -126,8 +127,6 @@ fn every_past_version_opens_with_its_data() {
     }
 }
 
-/// Run it by hand after you add a migration, a `vN.sql` and its lines in `FIXTURES` and `SAMPLE`:
-/// `cargo nextest run -p storage --run-ignored only save_a_fixture`.
 #[test]
 #[ignore = "writes the database of the current version into the repository"]
 fn save_a_fixture() {
@@ -137,6 +136,7 @@ fn save_a_fixture() {
     let Ok(Opening::Created { database, .. }) = open(&path, &keys) else {
         panic!("it should create the database");
     };
+    let database = database.connection;
     database.execute_batch(SAMPLE).unwrap();
     database.close().unwrap();
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
@@ -298,7 +298,7 @@ fn a_migration_cut_by_a_kill_leaves_the_data_as_it_was() {
     assert!(folder.0.join("aduo.db-journal").exists());
 
     assert_eq!(
-        contents(&open_with_key(&path, &fixture_key()).unwrap()),
+        contents(&open_with_key(&path, &fixture_key()).unwrap().connection),
         before
     );
     assert!(migrate(&path, &with_next(NEXT)).is_ok());
@@ -469,6 +469,17 @@ fn a_charge_is_registered_once_unless_it_was_deleted() {
 fn an_opened_database_refuses_a_row_that_points_nowhere() {
     let folder = Folder::new("foreign-keys");
     let path = latest_fixture(&folder);
-    let database = open_with_key(&path, &fixture_key()).unwrap();
-    assert!(database.execute("DELETE FROM pot", []).is_err());
+    let mut database = open_with_key(&path, &fixture_key()).unwrap();
+    let error = database
+        .write(|change| {
+            change.execute(
+                "UPDATE movement SET pot_id = '01900000-0000-7000-8000-ffffffffffff'",
+                [],
+            )
+        })
+        .unwrap_err();
+    assert_eq!(
+        error.sqlite_error_code(),
+        Some(ErrorCode::ConstraintViolation)
+    );
 }

@@ -7,8 +7,13 @@ publish.workspace = true
 [dependencies]
 jiff.workspace = true
 money.workspace = true
+rusqlite.workspace = true
+storage.workspace = true
 thiserror.workspace = true
 uuid.workspace = true
+
+[features]
+sample = []
 
 [dev-dependencies]
 proptest.workspace = true

@@ -107,17 +107,37 @@ Todas las tablas de datos cumplen estas reglas para poder sincronizar en el spri
 - `deleted_at` en vez de borrar la fila.
 - Un traspaso es una sola fila que nombra las dos bolsas. Así nunca puede quedar a medias.
 - Los saldos no se guardan.
-- Toda escritura pasa por la única función de escritura de `storage`, que abre la transacción y permite deshacer. Cada funcionalidad le da sus consultas.
+- Toda escritura pasa por la única función de escritura de `storage`, que abre la transacción y permite deshacer. Cada funcionalidad le da sus consultas. [Así funciona](#leer-escribir-y-deshacer).
 - Las migraciones están todas en `storage`, porque su orden es único.
 
 La base rechaza una fila imposible, como un traspaso sin destino o un cargo registrado dos veces. Las reglas que dependen de varias filas, como no repetir el nombre de una bolsa, son de cada funcionalidad.
+
+### Leer, escribir y deshacer
+
+`storage::open` entrega una `Database`, que no enseña su conexión. Solo ofrece tres cosas:
+
+| Función | Qué hace |
+|---|---|
+| `read` | Da una conexión para consultar. SQLite rechaza cambiar filas o tablas |
+| `write` | Abre una transacción y ejecuta un cambio. Si algo falla, no queda nada guardado |
+| `undo` | Deshace el último cambio entero. Responde si había algo que deshacer |
+
+- **Las escrituras de cada `store.rs` reciben el cambio abierto.** Así, varias pueden ir en un solo `write`, aunque sean de funcionalidades distintas, y se guardan y se deshacen juntas.
+- **Deshacer no necesita código en cada funcionalidad.** La base apunta, por cada fila que cambia, cómo devolverla a su estado anterior. Vale para todas las tablas de datos, también las que lleguen después.
+- **Las notas para deshacer están solo en memoria.** Al cerrar la app se pierden: el último cambio de ayer no se puede deshacer hoy.
+- **Un cambio que falla, o que no cambia ninguna fila, no toca las notas:** el anterior se puede seguir deshaciendo.
+- **Deshacer también es un cambio.** Las filas recuperan sus datos con un `updated_at` nuevo, y las que se habían añadido reciben un `deleted_at`. Así la sincronización del sprint 2 lo verá.
+- **Las filas no se borran.** La base rechaza `DELETE` e `INSERT OR REPLACE`.
+- **Un `store.rs` solo lee y escribe filas.** No usa `COMMIT`, `ROLLBACK`, `PRAGMA` ni cambia tablas: eso se salta la transacción y el deshacer, y nada lo impide.
+
+`crates/ledger/src/sample.rs` crea datos inventados. Solo se compila en las pruebas o con la opción `sample` del crate, que la app instalada nunca activa.
 
 ### Migraciones
 
 - Cada una es un archivo de `crates/storage/migrations/`. La versión de una base es cuántas tiene aplicadas.
 - Se aplican al abrir. Las que faltan van juntas en una transacción: o entran todas o no cambia nada.
 - Antes se guarda una copia comprobada al lado de la base, por ejemplo `aduo.db.v1`, con la misma clave. Si la copia falla, no se migra.
-- `crates/storage/fixtures/` guarda una base inventada de cada versión. Al añadir una migración se añade la suya con la prueba `save_a_fixture`. Si alguien cambia las tablas de una migración ya publicada, las pruebas fallan.
+- `crates/storage/fixtures/` guarda una base inventada de cada versión. Al añadir una migración se añade la suya con `cargo nextest run -p storage --run-ignored only save_a_fixture`. Si la migración cambia una tabla, se añaden antes datos para ella en un `vN.sql` nuevo. Si alguien cambia las tablas de una migración ya publicada, las pruebas fallan.
 - Para cambiar una regla de una tabla se crea otra tabla, se copian las filas y se sustituye. Antes de confirmar se comprueba que ninguna fila apunta a algo que ya no existe.
 
 No se construye todavía el registro de cambios, el servidor ni la fusión de datos. Una migración futura puede crear el registro a partir de las filas existentes.
