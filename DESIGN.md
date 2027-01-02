@@ -62,6 +62,7 @@ El ritmo es una regla de tres: gastado ÷ días pasados × días del mes.
 | `--entrada` | `#c7c7cc` | Ingresos en las gráficas |
 | `--rojo` | `#ff6b6d` | Errores y borrar |
 | `--cristal` | `rgb(38 38 40 / .46)` | Cristal, con desenfoque de 20 px |
+| `--luz` | `#003975` | La luz azul de detrás del cristal |
 
 Estos valores salen de medir las láminas. El código los tiene en `crates/ui/src/tokens.rs`, el único sitio donde se escriben colores y tamaños de letra.
 
@@ -90,15 +91,18 @@ Los cuatro colores de bolsa pasan un validador de daltonismo y contraste sobre `
 ## Cristal
 
 El cristal es solo para lo que flota: barra lateral, isla, botones de la cabecera y diálogos. Las tarjetas de datos son opacas.
-Detrás hay una sola luz azul que se desvanece antes del contenido.
+Detrás hay una sola luz azul, arriba. Se desvanece hacia abajo y todavía llega al principio del contenido.
 
 **Límite actual:** `gpui` todavía no desenfoca lo que hay detrás de una pieza. Hasta que pueda, el cristal es `rgb(38 38 40 / .86)`, sin desenfoque. El propietario lo eligió al ver el prototipo. Las láminas muestran el objetivo.
+
+Sobre el cristal todo el texto es blanco. El gris `--mut` no llegaría al contraste AA con texto blanco detrás. Con «Reducir transparencia», el cristal es `#262628`, sólido.
 
 ## Comportamiento
 
 - **Isla:** muestra el disponible. Al pulsarla, o con la tecla `N`, se convierte en el campo de apunte rápido.
-- **Avisos:** salen en la isla, con «Deshacer» cuando se puede.
-- **Teclado:** `N` apunta un gasto, `1` a `8` cambian de sección y `Esc` cierra.
+- **Avisos:** salen en la isla, con «Deshacer» cuando se puede. Se cierran solos a los 8 segundos, salvo si el foco del teclado está dentro.
+- **Teclado:** `N` apunta un gasto, `1` a `8` cambian de sección y `Esc` cierra. `N` y los números no hacen nada mientras se escribe en un campo o hay un diálogo abierto.
+- **Ventana:** se abre con el tamaño y en el sitio de la última vez. Si esa pantalla ya no está, sale centrada.
 - **Anchos:** funciona desde 1.000 px. Por debajo de 1.240 px la isla baja al borde inferior.
 - **Accesibilidad:** respeta «Reducir movimiento» y «Reducir transparencia», y todo se puede usar con teclado y VoiceOver.
 

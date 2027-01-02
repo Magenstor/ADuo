@@ -69,6 +69,7 @@ Los archivos nacen cuando hacen falta. Si `model.rs` o `store.rs` crecen, se con
 - Guardar no depende de la ventana: la tarea es del estado de la app. Si cierras la ventana a mitad, el guardado termina entero y después se cierra la app. Salir de la app desde el Dock no espera: ese guardado se pierde entero, nunca a medias.
 - Un botón, un menú y un atajo ejecutan la misma acción.
 - Los colores y medidas salen del tema. No se escriben a mano en una pantalla.
+- El tamaño y el sitio de la ventana se guardan en `~/Library/Application Support/ADuo/window`, un archivo de texto sin datos personales. No van en la base de datos porque hacen falta antes de abrirla.
 - Se usan los componentes de gpui-kit. Solo se crea uno propio si el de la librería no sirve, como la isla o la gráfica de flujo.
 
 ## Librerías
@@ -83,6 +84,7 @@ Los archivos nacen cuando hacen falta. Si `model.rs` o `store.rs` crecen, se con
 | Registro | `tracing` |
 | Llavero | `keyring` |
 | Touch ID | `robius-authentication`, de `project-robius/robius` |
+| «Reducir transparencia» | `objc2-app-kit`, solo en `ui` |
 
 Las fechas se guardan como texto ISO. La versión de `gpui-kit` es exacta y se actualiza en un pull request propio, porque `gpui` aún puede romper compatibilidad entre versiones.
 

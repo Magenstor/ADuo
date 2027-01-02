@@ -71,7 +71,7 @@ async fn the_window_answers_while_an_expense_is_being_saved(cx: &mut TestAppCont
     screen.update(cx, |window, cx| {
         assert_eq!(window.find("save-status").label(), Some("Listo"));
         assert!(window.find("expenses-empty").visible());
-        // Nothing was clicked: the field has the focus from the start.
+        window.click("concept", cx);
         window.input("Cena", cx);
         window.click("save", cx);
 
@@ -104,6 +104,7 @@ async fn the_window_answers_while_an_expense_is_being_saved(cx: &mut TestAppCont
 async fn an_error_says_what_to_do_and_trying_again_clears_it(cx: &mut TestAppContext) {
     let screen = Screen::open(cx).await;
     screen.update(cx, |window, cx| {
+        window.click("concept", cx);
         window.input("  ", cx);
         window.click("save", cx);
     });
@@ -138,6 +139,7 @@ async fn an_error_says_what_to_do_and_trying_again_clears_it(cx: &mut TestAppCon
 async fn closing_the_window_does_not_cut_a_save_short(cx: &mut TestAppContext) {
     let screen = Screen::open(cx).await;
     screen.update(cx, |window, cx| {
+        window.click("concept", cx);
         window.input("Cena", cx);
         window.click("save", cx);
         window.remove_window();
@@ -171,6 +173,7 @@ async fn the_log_tells_what_happened_but_not_what_was_typed(cx: &mut TestAppCont
     let screen = Screen::open(cx).await;
 
     screen.update(cx, |window, cx| {
+        window.click("concept", cx);
         window.input("Cena", cx);
         window.press("enter", cx);
     });
