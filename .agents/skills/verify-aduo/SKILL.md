@@ -112,7 +112,7 @@ Use invented data only. The repository is public, and so is its evidence.
 - The clipboard is closed, so `secondary-c` and `secondary-v` do nothing useful. Report copy and paste as not checked.
 - Never relax the sandbox or pass the real `HOME` to make something work.
 
-Today the app keeps its data in memory, so it opens no file and no key. The change that joins the encrypted database to the app must update `run.sh` and this section:
+Today the app keeps its data in memory and opens no key. The only file it uses is `Library/Application Support/ADuo/window`, inside the home folder it is given. It holds the size and the position of the window. The change that joins the encrypted database to the app must update `run.sh` and this section:
 
 - **Data folder.** The app must find it from the home folder it is given. Check that the database file appears inside the temporary home.
 - **Key.** The temporary home has no login keychain, so the real key is out of reach and the app gets an error instead. That change must give a verification run its own key store, away from the user's keychain. Another service name is not enough, because it still needs a keychain.
