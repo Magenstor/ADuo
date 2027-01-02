@@ -243,6 +243,19 @@ async fn a_sent_entry_can_be_undone_and_nothing_says_it_was_saved(cx: &mut TestA
 }
 
 #[gpui_kit::test]
+async fn a_second_order_to_open_the_entry_keeps_its_text(cx: &mut TestAppContext) {
+    let screen = Screen::open(cx).await;
+    screen.update(cx, |window, cx| {
+        window.press("n", cx);
+        window.input("45 cena", cx);
+        window.press("tab", cx);
+        window.press("n", cx);
+        assert_eq!(window.find("entry").value(), Some("45 cena"));
+        assert!(is_focused(window, "entry"));
+    });
+}
+
+#[gpui_kit::test]
 async fn an_empty_entry_says_what_to_write(cx: &mut TestAppContext) {
     let screen = Screen::open(cx).await;
     screen.write_an_entry(cx, "  ");
@@ -373,6 +386,29 @@ async fn the_keys_do_nothing_under_a_dialog(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+async fn the_keys_work_after_a_dialog_whose_opener_is_gone(cx: &mut TestAppContext) {
+    let screen = Screen::open(cx).await;
+    screen.write_an_entry(cx, "45 cena");
+    screen.update(cx, |window, cx| {
+        window.press("shift-tab", cx);
+        window.press("shift-tab", cx);
+        assert!(is_focused(window, "notice-undo"));
+        let form = cx.new(|_| NoFields);
+        ui::dialog::open("Prueba", "Guardar", form, |_, _| true, window, cx);
+    });
+    screen.wait(cx, NOTICE_TIME * 2);
+    screen.update(cx, |window, cx| {
+        assert!(!shows(window, "notice"));
+        window.press("escape", cx);
+    });
+    screen.wait(cx, A_MOMENT * 10);
+    screen.update(cx, |window, cx| {
+        window.press("4", cx);
+        assert_eq!(section(window), "Presupuesto");
+    });
+}
+
+#[gpui_kit::test]
 async fn the_island_moves_down_in_a_narrow_window(cx: &mut TestAppContext) {
     let screen = Screen::open(cx).await;
     screen.resize(cx, size(px(1240.), px(800.)));
@@ -487,6 +523,23 @@ async fn a_drag_on_the_island_does_not_move_the_window(cx: &mut TestAppContext) 
         let text = window.find("notice").bounds().center();
         // The test window panics if anything asks to move it.
         window.drag(text, text + point(px(40.), px(0.)), cx);
+    });
+}
+
+#[gpui_kit::test]
+async fn a_drag_on_content_under_the_top_strip_does_not_move_the_window(cx: &mut TestAppContext) {
+    let screen = Screen::open(cx).await;
+    screen.resize(cx, size(px(1000.), px(180.)));
+    screen.update(cx, |window, cx| {
+        window.press("2", cx);
+        let to_the_strip = px(30.) - window.find("expenses-empty").bounds().center().y;
+        let up = ScrollDelta::Pixels(point(px(0.), to_the_strip));
+        window.scroll("title", up, cx);
+        window.render_frame(cx);
+        let card = window.find("expenses-empty").bounds().center();
+        assert!(card.y > px(0.) && card.y < px(60.), "{card:?}");
+        // The test window panics if anything asks to move it.
+        window.drag(card, card + point(px(40.), px(0.)), cx);
     });
 }
 

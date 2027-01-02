@@ -9,8 +9,8 @@ use gpui_kit::{
     StatefulInteractiveElement as _, Styled as _, Subscription, TestSupportExt as _, Window,
     actions,
     component::{
-        Icon, Selectable as _, TitleBar, h_flex, label::Label, scroll::ScrollableElement as _,
-        v_flex,
+        Icon, Selectable as _, TitleBar, WindowExt as _, h_flex, label::Label,
+        scroll::ScrollableElement as _, v_flex,
     },
     div,
     prelude::FluentBuilder as _,
@@ -86,11 +86,11 @@ impl Shell {
     }
 
     fn on_focus_lost(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        // A closing dialog also loses the focus, and it gives it back on its own.
         let was_inside = window
             .focus_lost_restore_target(cx)
             .is_some_and(|parent| self.focus.contains(&parent, window));
-        if was_inside {
+        // A closed dialog gives the focus back on its own, unless its opener is gone.
+        if was_inside || !window.has_active_dialog(cx) {
             window.focus(&self.focus, cx);
         }
     }
@@ -176,7 +176,12 @@ impl Shell {
             .pt_8()
             .pb(if is_wide { px(32.) } else { px(136.) })
             .child(h_flex().child(Label::new(self.section.name()).id("title").text_title()))
-            .child(self.render_section())
+            .child(
+                // Otherwise the title bar behind takes the clicks on scrolled content.
+                div()
+                    .block_mouse_except_scroll()
+                    .child(self.render_section()),
+            )
             .into_any_element()
     }
 
