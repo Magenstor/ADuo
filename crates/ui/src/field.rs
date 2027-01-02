@@ -1,6 +1,6 @@
 use gpui_kit::{
     AnyElement, App, ElementId, Entity, Hsla, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
+    ParentElement as _, RenderOnce, Rgba, Role, SharedString, StatefulInteractiveElement as _,
     Styled as _, TestSupportExt as _, Window,
     base::A11yDisabledExt as _,
     component::{
@@ -31,7 +31,14 @@ pub struct Field {
     control: Control,
     error: Option<SharedString>,
     disabled: bool,
-    on_glass: bool,
+    place: Place,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Place {
+    Page,
+    Dialog,
+    Island,
 }
 
 impl Field {
@@ -98,7 +105,7 @@ impl Field {
             control: Box::new(control),
             error: None,
             disabled: false,
-            on_glass: false,
+            place: Place::Page,
         }
     }
 
@@ -112,22 +119,32 @@ impl Field {
         self
     }
 
-    pub(crate) fn on_glass(mut self) -> Self {
-        self.on_glass = true;
+    pub(crate) fn in_dialog(mut self) -> Self {
+        self.place = Place::Dialog;
+        self
+    }
+
+    pub fn in_island(mut self) -> Self {
+        self.place = Place::Island;
         self
     }
 }
 
 impl RenderOnce for Field {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let (fill, hover, pressed) = if self.on_glass {
+        let (fill, hover, pressed) = if self.place == Place::Page {
+            (color::FILL, color::FILL_HOVER, color::FILL_PRESSED)
+        } else {
             (
                 color::FILL_ON_GLASS,
                 color::FILL_ON_GLASS_HOVER,
                 color::FILL_ON_GLASS_PRESSED,
             )
+        };
+        let error_ink = if self.place == Place::Island {
+            color::INK
         } else {
-            (color::FILL, color::FILL_HOVER, color::FILL_PRESSED)
+            color::DANGER
         };
         let border = if self.error.is_some() {
             color::DANGER
@@ -156,7 +173,9 @@ impl RenderOnce for Field {
         v_flex()
             .w_full()
             .gap_1()
-            .child(div().text_note().text_color(color::MUTED).child(self.label))
+            .when(self.place != Place::Island, |field| {
+                field.child(div().text_note().text_color(color::MUTED).child(self.label))
+            })
             .child(
                 div()
                     .id((self.id.clone(), "frame"))
@@ -179,7 +198,7 @@ impl RenderOnce for Field {
             )
             .children(
                 self.error
-                    .map(|error| error_message((self.id, "error"), error)),
+                    .map(|error| error_in((self.id, "error"), error, error_ink)),
             )
     }
 }
@@ -217,7 +236,10 @@ pub(crate) fn spoken_label(label: &SharedString, error: Option<&SharedString>) -
 }
 
 pub fn error_message(id: impl Into<ElementId>, error: impl Into<SharedString>) -> impl IntoElement {
-    let error = error.into();
+    error_in(id, error.into(), color::DANGER)
+}
+
+fn error_in(id: impl Into<ElementId>, error: SharedString, ink: Rgba) -> impl IntoElement {
     h_flex()
         .id(id)
         .test_support()
@@ -225,7 +247,12 @@ pub fn error_message(id: impl Into<ElementId>, error: impl Into<SharedString>) -
         .items_start()
         .gap_1()
         .text_note()
-        .text_color(color::DANGER)
-        .child(div().pt_1().child(Icon::new(IconName::CircleX).xsmall()))
+        .text_color(ink)
+        .child(
+            div()
+                .pt_1()
+                .text_color(color::DANGER)
+                .child(Icon::new(IconName::CircleX).xsmall()),
+        )
         .child(LiveRegion::new("message", error).assertive().min_w_0())
 }

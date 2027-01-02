@@ -47,6 +47,19 @@ pub fn small(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Button
         .font_semibold()
 }
 
+/// Has no fill, border or size at rest. The caller gives it a size and a content.
+pub fn bare(id: impl Into<ElementId>, label: impl Into<SharedString>, cx: &App) -> Button {
+    let button = Button::new(id)
+        .accessibility_label(label)
+        .custom(
+            ButtonCustomVariant::new(cx)
+                .hover(color::FILL.into())
+                .active(color::FILL_PRESSED.into()),
+        )
+        .rounded(radius::ROUND);
+    with_line_for_the_focus_ring(button)
+}
+
 pub fn with_error(
     button: Button,
     id: impl Into<ElementId>,

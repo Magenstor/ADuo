@@ -12,6 +12,7 @@ publish = false
 gpui-kit = { version = "=1.1.0", default-features = false, features = ["gpui-pre", "component", "assets"] }
 jiff = { version = "1.1.1", default-features = false, features = ["std"] }
 money = { version = "0.1.0", path = "crates/money" }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSAccessibility", "NSWorkspace"] }
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 keyring = "4.2"
 rusqlite = { version = "0.44", default-features = false, features = ["backup", "bundled-sqlcipher"] }

@@ -1,3 +1,4 @@
+pub mod accessibility;
 pub mod button;
 mod card;
 pub mod dialog;
@@ -13,6 +14,7 @@ pub mod tokens;
 #[cfg(test)]
 mod tests;
 
+pub use accessibility::glass;
 pub use card::{card, card_title};
 pub use field::{Field, error_message};
 pub use list::{Row, list};

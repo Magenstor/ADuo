@@ -5,10 +5,9 @@ use gpui_kit::{
     Render, Role, StatefulInteractiveElement as _, Styled as _, Subscription, Task,
     TestSupportExt as _, Window,
     component::{
-        ActiveTheme as _, TitleBar, h_flex,
+        ActiveTheme as _, h_flex,
         input::{InputEvent, InputState},
         label::Label,
-        scroll::ScrollableElement as _,
         v_flex,
     },
     div,
@@ -32,7 +31,6 @@ pub struct ExampleView {
 impl ExampleView {
     pub fn new(state: Entity<AppState>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let concept = cx.new(|cx| InputState::new(window, cx).placeholder("Cena"));
-        concept.update(cx, |concept, cx| concept.focus(window, cx));
         let subscriptions = [
             cx.observe(&state, |_, _, cx| cx.notify()),
             cx.subscribe(&state, |this, _, event, cx| this.on_save_event(event, cx)),
@@ -132,23 +130,12 @@ impl ExampleView {
 impl Render for ExampleView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         v_flex()
-            .size_full()
-            .bg(cx.theme().background)
-            .text_color(cx.theme().foreground)
-            .text_body()
-            .child(TitleBar::new())
-            .child(
-                div().flex_1().min_h_0().overflow_y_scrollbar().child(
-                    v_flex()
-                        .w_full()
-                        .max_w_128()
-                        .p_8()
-                        .gap_6()
-                        .child(Label::new("Apuntar un gasto").id("title").text_title())
-                        .child(self.render_form(cx))
-                        .child(self.render_expenses()),
-                ),
-            )
+            .w_full()
+            .max_w_128()
+            .gap_6()
+            .child(card_title("Apuntar un gasto"))
+            .child(self.render_form(cx))
+            .child(self.render_expenses())
     }
 }
 
