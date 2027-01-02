@@ -24,6 +24,7 @@ uuid = { version = "1.29.3", default-features = false, features = ["std", "v7"] 
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
 
 [workspace.lints.clippy]
 unwrap_used = "deny"

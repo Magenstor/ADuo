@@ -15,6 +15,8 @@ use std::{
 
 use thiserror::Error;
 
+#[cfg(kani)]
+mod proofs;
 #[cfg(test)]
 mod tests;
 

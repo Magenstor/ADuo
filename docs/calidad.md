@@ -10,8 +10,11 @@ Cómo se comprueba un cambio. `just e2e` y `just app` todavía no existen: el pr
 | `just quick` | clippy y pruebas de un crate, `money` si no se dice otro | Errores de dinero mientras editas |
 | `just check` | formato, `typos`, clippy, pruebas y doctests de todo, que `model.rs` y `store.rs` no usen `gpui`, y que los colores y tamaños de letra solo estén en los tokens | Subir código roto |
 | `just deny` | `cargo deny check` | Librerías vulnerables, abandonadas o sin licencia válida |
+| `just prove-money` | [Kani](https://model-checking.github.io/kani/), solo sobre `crates/money` | Perder un céntimo con un importe que nadie probó |
 | `just e2e` | la app real, manejada con el `driver` de gpui-kit | Pantallas que compilan y no funcionan |
 | `just app` | crea e instala `ADuo.app` | Fallos que solo salen al empaquetar |
+
+`just prove-money` no forma parte de `just check` ni de la integración continua. Se ejecuta a mano cuando cambian las operaciones de `crates/money` o la versión de Rust. La skill [`verify-money`](../.agents/skills/verify-money/SKILL.md) dice qué demuestra, con qué límites y cómo se instala.
 
 Un gancho `pre-push` ejecuta `just check`. Se activa una vez con `just setup`. `typos` solo entiende inglés, así que no revisa los documentos en español.
 
@@ -55,7 +58,7 @@ Se miden con la versión final, en el Mac del propietario y con 50.000 movimient
 
 ## Qué se prueba
 
-- **Reglas del dinero:** pruebas de propiedades. Repartir nunca pierde un céntimo y un traspaso suma cero.
+- **Reglas del dinero:** pruebas de propiedades. Repartir nunca pierde un céntimo y un traspaso suma cero. Las operaciones de `money` se demuestran además con `just prove-money`.
 - **Migraciones:** todas en memoria, y además sobre una base antigua guardada por cada versión.
 - **Pantallas:** al menos un recorrido automático completo por función, en la app real y dentro de `just e2e`. Llega en el mismo pull request que la pantalla. Los que cruzan varias funciones llegan con [#67](https://github.com/Magenstor/ADuo/issues/67).
 - **Fallos:** primero una prueba que falla y después el arreglo.
